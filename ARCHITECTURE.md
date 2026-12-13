@@ -22,7 +22,7 @@
                                       ├─ SSE 日志/状态流
                                       ├─ SQLite（资产缓存/审计/设置）
                                       ├─ Beszel API 客户端（指标与趋势，复用）
-                                      ├─ Docker API 客户端（unix socket，只读起步）
+                                      ├─ Docker Proxy 客户端（unix socket → Proxy → Docker Socket）
                                       ├─ systemd D-Bus 客户端（system + user）
                                       ├─ journal 读取
                                       └─ pccc-agent（特权助手，unix socket）
@@ -30,7 +30,7 @@
                                               文件写、Restic 执行等
 ```
 
-权限分离是核心：pccc-server 以 ubuntu 运行、只绑回环；需要 root 的操作经 pccc-agent（root，systemd system service）执行，agent 只接受枚举式白名单指令（动作+目标 ID），不接受任意命令字符串。Docker Socket 只被后端进程访问，前端永不直连。
+权限分离是核心：pccc-server 以 ubuntu 运行、只绑回环；需要 root 的操作经 pccc-agent（root，systemd system service）执行，agent 只接受枚举式白名单指令（动作+目标 ID），不接受任意命令字符串。Docker 访问统一为 pccc-server → Docker Proxy → Docker Socket，后端与前端均不直连 Docker Socket。
 
 ## 3. 模块划分（后端）
 
@@ -103,6 +103,6 @@ Docker Socket 是 root 等价权限：能访问 socket 就能创建挂载宿主�
 
 ## 11. Docker Proxy 数据过滤（最终修订）
 
-- Inspect 数据过滤：Proxy 返回前剔除可能泄露秘密的字段——Config.Env（环境变量常含密钥）、Mounts 的宿主机源路径（只保留目标路径与类型）、HostConfig 中的设备/权限细节、Labels 中疑似令牌的值。过滤在 Proxy 侧完成，后端拿到的已是脱敏数据。
+- Inspect 响应采用字段白名单投影：Proxy 只输出预先定义的字段集合（如名称、镜像、状态、端口绑定、挂载目标路径与类型、资源限额摘要），其余字段一律不返回；不依赖敏感字段黑名单过滤。禁止向后端返回原始 Docker JSON，投影在 Proxy 侧完成。
 - 纠正表述：Docker Socket 挂载加 `:ro` 只是挂载层只读，**不等于 API 只读**——经 socket 仍可发 POST 创建容器。Beszel Agent 的 `:ro` 挂载同理，其安全性来自 Agent 自身只读行为而非挂载标志。真正的只读靠 Proxy 的方法+路径白名单。
 - Proxy 身份与边界见 SECURITY §15。
