@@ -6,8 +6,8 @@
 <title>Personal Cloud Control Center — 原型</title>
 <style>
 :root{
-  --bg:#eef2f7; --bg2:rgba(255,255,255,.55); --surface:rgba(255,255,255,.62); --surface2:rgba(255,255,255,.8);
-  --border:rgba(255,255,255,.75); --text:#16202b; --muted:#5a6b7c; --faint:#8a99aa;
+  --bg:#f5f6f8; --bg2:#ffffff; --surface:#ffffff; --surface2:#f0f2f5;
+  --border:#e5e8ec; --text:#16202b; --muted:#5a6b7c; --faint:#8a99aa;
   --accent:#0d9488; --accent-dim:rgba(13,148,136,.12);
   --ok:#059669; --warn:#d97706; --err:#dc2626; --info:#2563eb;
   --r1:8px; --r2:12px; --r3:16px;
@@ -15,11 +15,11 @@
   --mono:ui-monospace,"SF Mono",Consolas,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:linear-gradient(135deg,#e8f0fb 0%,#f3eefb 45%,#e6f7f3 100%);background-attachment:fixed;color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55}
 .num{font-variant-numeric:tabular-nums}
 button{font-family:inherit;cursor:pointer}
 .app{display:flex;min-height:100vh}
-.side{width:216px;flex:0 0 216px;background:var(--bg2);backdrop-filter:blur(20px) saturate(1.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);border-right:1px solid var(--border);
+.side{width:216px;flex:0 0 216px;background:var(--bg2);border-right:1px solid var(--border);
   padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
 .logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#134e4a,var(--accent));
@@ -50,7 +50,7 @@ button{font-family:inherit;cursor:pointer}
 .grid{display:grid;gap:14px}
 .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
 .g2{grid-template-columns:2fr 1fr} .g2e{grid-template-columns:1fr 1fr}
-.card{background:var(--surface);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);border:1px solid var(--border);border-radius:var(--r3);padding:16px;box-shadow:0 8px 28px rgba(60,90,140,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .card h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px}
 .metric{font-size:28px;font-weight:750;line-height:1.15}
 .metric small{font-size:13px;color:var(--muted);font-weight:500}
@@ -74,7 +74,7 @@ tr:last-child td{border-bottom:0}
 .chip{padding:5px 14px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font-size:13px}
 .chip.on{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
 .app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
-.app-card{background:var(--surface);backdrop-filter:blur(18px) saturate(1.7);-webkit-backdrop-filter:blur(18px) saturate(1.7);border:1px solid var(--border);border-radius:var(--r3);padding:16px;box-shadow:0 8px 28px rgba(60,90,140,.10),inset 0 1px 0 rgba(255,255,255,.9)}
+.app-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
 .app-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .app-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0b1116}
 .log{background:rgba(22,32,43,.92);color:#dbe7f3;border:1px solid var(--border);border-radius:var(--r2);padding:14px;
@@ -83,7 +83,7 @@ tr:last-child td{border-bottom:0}
 .modal-bg{display:none;position:fixed;inset:0;background:rgba(4,8,12,.7);backdrop-filter:blur(3px);
   place-items:center;z-index:50;padding:16px}
 .modal-bg.on{display:grid}
-.modal{background:rgba(255,255,255,.85);backdrop-filter:blur(24px) saturate(1.8);border:1px solid var(--border);border-radius:var(--r3);
+.modal{background:#fff;border:1px solid var(--border);border-radius:var(--r3);
   padding:22px;max-width:420px;width:100%}
 .modal h2{font-size:16px;margin-bottom:8px}
 .modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
@@ -102,7 +102,7 @@ svg.chart{width:100%;height:120px;display:block}
   td,th{padding:8px 6px}
   td .btn{padding:8px 9px;margin:2px 0;min-height:36px;white-space:nowrap;font-size:12px}
   .chip{min-height:36px}
-  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.65);backdrop-filter:blur(20px) saturate(1.7);
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:#fff;
     border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
   .bottom-nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;
     padding:7px 0;border-radius:var(--r1);display:flex;flex-direction:column;align-items:center;gap:2px}
@@ -119,7 +119,7 @@ svg.chart{width:100%;height:120px;display:block}
     <div class="side-foot">运行 8 天 · 负载 <span class="num">0.08</span><br>只读模式 · 原型假数据</div>
   </aside>
   <main class="main">
-    <div style="background:rgba(255,251,235,.75);backdrop-filter:blur(12px);border:1px solid rgba(217,119,6,.5);color:var(--warn);border-radius:var(--r2);padding:8px 14px;font-size:12px;font-weight:700;margin-bottom:14px;text-align:center">原型演示 · 假数据 · 未连接服务器</div>
+    <div style="background:#fffbeb;border:1px solid rgba(217,119,6,.5);color:var(--warn);border-radius:var(--r2);padding:8px 14px;font-size:12px;font-weight:700;margin-bottom:14px;text-align:center">原型演示 · 假数据 · 未连接服务器</div>
     <div class="top">
       <div><h1 id="page-title">总览</h1><div class="sub">instance-20261109-1536 · Ubuntu 24.04.5 · ARM64 4C24G</div></div>
       <div class="search">⌕ <input id="search" placeholder="搜索应用、容器、服务、端口…"></div>
