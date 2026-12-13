@@ -151,7 +151,7 @@ svg.chart{width:100%;height:120px;display:block}
       </div></div>
       <div class="widget" data-w="apps"><div class="card" style="margin-bottom:14px"><h3>应用状态</h3><div class="app-grid" id="ov-apps"></div></div></div>
       <div class="widget" data-w="tasks"><div class="grid g2e">
-        <div class="card"><h3>任务</h3><p class="small">昨晚 00:00 三家刷等级 <span class="badge b-ok"><i></i>全部成功</span></p>
+        <div class="card"><h3>任务</h3><p class="small">昨晚 00:00 三家等级加速 <span class="badge b-ok"><i></i>全部成功</span></p>
           <p class="small mut" style="margin-top:6px">酷狗挂机中 · 158,709 分钟 · 距 11 级 41,291 分钟</p></div>
         <div class="card"><h3>公网暴露</h3><p class="small num">22 · 80 · 443 · 8443 · 8444/udp · 19090</p>
           <p class="small mut" style="margin-top:6px">本机监听已验证 · OCI 云侧规则 <span class="badge b-warn"><i></i>未验证</span></p></div>
@@ -188,11 +188,11 @@ svg.chart{width:100%;height:120px;display:block}
     </section>
     <section class="page" id="page-tasks">
       <div class="grid g3" style="margin-bottom:14px">
-        <div class="card"><h3>酷狗刷等级</h3><p><span class="badge b-ok"><i></i>挂机中</span></p>
+        <div class="card"><h3>酷狗等级加速</h3><p><span class="badge b-ok"><i></i>挂机中</span></p>
           <p class="small mut" style="margin-top:8px">158,709 分钟 · 10 级 · 距 11 级约 29 天</p></div>
-        <div class="card"><h3>网易云刷等级</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
+        <div class="card"><h3>网易云等级加速</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
           <p class="small mut" style="margin-top:8px">7 级 · 距 8 级差 950 首 / 62 天登录</p></div>
-        <div class="card"><h3>哔哩哔哩刷等级</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
+        <div class="card"><h3>哔哩哔哩等级加速</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
           <p class="small mut" style="margin-top:8px">免费模式 · 每天 15 经验</p></div>
       </div>
       <div class="card"><h3>定时任务</h3>
@@ -253,10 +253,10 @@ const APPS=[
  ['sing-box','代理','S','#60a5fa','代理节点','8443 / 8444','容器 · 公网'],
  ['Caddy','基础设施','C','#34d399','反向代理与证书','80 / 443','容器 · host 网络'],
  ['Beszel','监控','B','#2dd4bf','资源监控','beszel.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8090'],
- ['合并面板','面板','M','#f472b6','酷狗 / 网易云 / 哔哩哔哩刷等级','18084','systemd user · 含 kg-api 与三家子面板'],
- ['酷狗挂机','自动化','K','#38bdf8','24 小时挂机','—','systemd user'],
+ ['等级加速','面板','级','#f472b6','酷狗 / 网易云 / 哔哩哔哩刷等级','18084','systemd user · 含 kg-api 与三家子面板'],
+ ['酷狗等级加速','自动化','酷','#38bdf8','24 小时挂机','—','systemd user'],
  ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system'],
- ['level-daily','自动化','L','#fbbf24','三家每日任务总控','00:00 CST','level-daily.timer']];
+ ['等级加速总控','自动化','总','#fbbf24','三家每日任务 · level-daily','00:00 CST','level-daily.timer']];
 function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
   <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
   <div><b>${a[0]}</b><div class="small mut">${a[4]}</div></div>
