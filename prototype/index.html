@@ -126,27 +126,36 @@ svg.chart{width:100%;height:120px;display:block}
       <div class="health"><i></i>全部正常</div>
     </div>
     <section class="page on" id="page-overview">
-      <div class="grid g4" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
+        <button class="btn" id="edit-btn" onclick="toggleEdit()">编辑总览</button></div>
+      <div id="edit-panel" class="card" style="display:none;margin-bottom:14px">
+        <h3>自定义总览 · 勾选显示、上下调整顺序（原型演示，保存在本机浏览器）</h3>
+        <div id="edit-list"></div>
+        <div style="display:flex;gap:10px;margin-top:12px">
+          <button class="btn primary" onclick="toggleEdit()">完成</button>
+          <button class="btn" onclick="resetWidgets()">恢复默认</button></div>
+      </div>
+      <div class="widget" data-w="metrics"><div class="grid g4" style="margin-bottom:14px">
         <div class="card"><h3>CPU</h3><div class="metric num">0.44<small> %</small></div><div class="bar"><i style="width:2%"></i></div><div class="small mut" style="margin-top:8px">4 核 · Neoverse-N1</div></div>
         <div class="card"><h3>内存</h3><div class="metric num">4.11<small> %</small></div><div class="bar"><i style="width:4%"></i></div><div class="small mut" style="margin-top:8px">0.98 / 23.4 GB</div></div>
         <div class="card"><h3>磁盘</h3><div class="metric num">2.94<small> %</small></div><div class="bar"><i style="width:3%"></i></div><div class="small mut" style="margin-top:8px">5.7 / 193 GB</div></div>
         <div class="card"><h3>服务健康</h3><div class="metric num">14<small> / 14 正常</small></div><div class="small mut" style="margin-top:14px">5 容器 · 9 systemd 服务</div></div>
-      </div>
-      <div class="grid g2" style="margin-bottom:14px">
+      </div></div>
+      <div class="widget" data-w="trend"><div class="grid g2" style="margin-bottom:14px">
         <div class="card"><h3>资源趋势 · 24 小时（Beszel 数据）</h3><svg class="chart" id="trend" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
           <div class="small mut">CPU <span style="color:var(--accent)">—</span>　内存 <span style="color:var(--info)">—</span></div></div>
         <div class="card"><h3>最近异常事件</h3>
           <p class="small" style="padding:6px 0"><span class="badge b-warn"><i></i>提醒</span> rpcbind 111 公网监听（历史遗留）</p>
           <p class="small" style="padding:6px 0"><span class="badge b-mut"><i></i>信息</span> Beszel 登录页未加 basic_auth</p>
           <p class="small mut" style="padding:6px 0">过去 24 小时无服务异常退出</p></div>
-      </div>
-      <div class="card" style="margin-bottom:14px"><h3>应用状态</h3><div class="app-grid" id="ov-apps"></div></div>
-      <div class="grid g2e">
+      </div></div>
+      <div class="widget" data-w="apps"><div class="card" style="margin-bottom:14px"><h3>应用状态</h3><div class="app-grid" id="ov-apps"></div></div></div>
+      <div class="widget" data-w="tasks"><div class="grid g2e">
         <div class="card"><h3>任务</h3><p class="small">昨晚 00:00 三家刷等级 <span class="badge b-ok"><i></i>全部成功</span></p>
           <p class="small mut" style="margin-top:6px">酷狗挂机中 · 158,709 分钟 · 距 11 级 41,291 分钟</p></div>
         <div class="card"><h3>公网暴露</h3><p class="small num">22 · 80 · 443 · 8443 · 8444/udp · 19090</p>
           <p class="small mut" style="margin-top:6px">本机监听已验证 · OCI 云侧规则 <span class="badge b-warn"><i></i>未验证</span></p></div>
-      </div>
+      </div></div>
     </section>
     <section class="page" id="page-apps">
       <div class="chips" id="app-chips"></div>
@@ -337,6 +346,27 @@ document.getElementById('search').addEventListener('input',e=>{
     el.style.display=!q||el.dataset.search.toLowerCase().includes(q)?'':'none'});
   if(q&&cur==='overview')go('apps');
 });
+const WIDGETS=[['metrics','核心指标（CPU/内存/磁盘/健康）'],['trend','资源趋势与异常事件'],['apps','应用状态'],['tasks','任务与公网暴露']];
+let wState=JSON.parse(localStorage.getItem('pccc-widgets')||'null')||WIDGETS.map(w=>({id:w[0],show:true}));
+function applyWidgets(){
+  const sec=document.getElementById('page-overview');
+  wState.forEach(w=>{const el=sec.querySelector(`[data-w="${w.id}"]`);
+    el.style.display=w.show?'':'none';sec.appendChild(el);});
+  document.getElementById('edit-list').innerHTML=wState.map((w,i)=>{
+    const name=WIDGETS.find(x=>x[0]===w.id)[1];
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <input type="checkbox" ${w.show?'checked':''} onchange="wState[${i}].show=this.checked;saveWidgets()" style="width:17px;height:17px">
+      <span style="flex:1">${name}</span>
+      <button class="btn" onclick="moveW(${i},-1)" ${i===0?'disabled':''}>↑</button>
+      <button class="btn" onclick="moveW(${i},1)" ${i===wState.length-1?'disabled':''}>↓</button></div>`}).join('');
+}
+function saveWidgets(){localStorage.setItem('pccc-widgets',JSON.stringify(wState));applyWidgets()}
+function moveW(i,d){[wState[i],wState[i+d]]=[wState[i+d],wState[i]];saveWidgets()}
+function resetWidgets(){wState=WIDGETS.map(w=>({id:w[0],show:true}));saveWidgets();showToast('已恢复默认布局')}
+function toggleEdit(){const p=document.getElementById('edit-panel');
+  const open=p.style.display==='none';p.style.display=open?'':'none';
+  document.getElementById('edit-btn').textContent=open?'完成编辑':'编辑总览';}
+applyWidgets();
 renderNav();renderApps();renderLogs();
 const startPage=new URLSearchParams(location.search).get('page');
 if(startPage&&TITLES[startPage])go(startPage);
