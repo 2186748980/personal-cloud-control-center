@@ -249,15 +249,16 @@ function go(id){
   window.scrollTo({top:0});
 }
 const APPS=[
- ['Vaultwarden','基础设施','V','#f59e0b','密码库','vw.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8082'],
+ ['Vaultwarden','基础设施','V','#f59e0b','密码库','vw.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8082','https://vw.wanfeng2026.dpdns.org'],
  ['sing-box','代理','S','#60a5fa','代理节点','8443 / 8444','容器 · 公网'],
  ['Caddy','基础设施','C','#34d399','反向代理与证书','80 / 443','容器 · host 网络'],
- ['Beszel','监控','B','#2dd4bf','资源监控','beszel.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8090'],
- ['等级加速','面板','级','#f472b6','酷狗 / 网易云 / 哔哩哔哩','18084','面板+挂机+每日总控 · systemd user'],
+ ['Beszel','监控','B','#2dd4bf','资源监控','beszel.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8090','https://beszel.wanfeng2026.dpdns.org'],
+ ['等级加速','面板','级','#f472b6','酷狗 / 网易云 / 哔哩哔哩','18084','面板+挂机+每日总控 · systemd user','https://music.129-221-129-4.sslip.io'],
  ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system']];
 function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
   <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
-  <div><b>${a[0]}</b><div class="small mut">${a[4]}</div></div>
+  <div><b>${a[0]}</b><div class="small mut">${a[4]}</div>
+  ${a[7]?`<a href="${a[7]}" target="_blank" rel="noopener" style="color:#2563eb;font-size:12px">${a[7].replace('https://','')}</a>`:''}</div>
   <span class="badge b-ok" style="margin-left:auto"><i></i>运行中</span></div>
   <div class="small mut num">${a[5]}</div><div class="small mut">${a[6]} · ${a[1]}</div></div>`}
 document.getElementById('ov-apps').innerHTML=APPS.slice(0,4).map(appCard).join('');
