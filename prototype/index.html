@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;color:var(--faint);font-weight:600;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--border)}
 td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
 tr:last-child td{border-bottom:0}
-.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.badge{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
 .badge i{width:7px;height:7px;border-radius:50%}
 .b-ok{background:rgba(52,211,153,.12);color:var(--ok)} .b-ok i{background:var(--ok)}
 .b-warn{background:rgba(251,191,36,.12);color:var(--warn)} .b-warn i{background:var(--warn)}
@@ -99,6 +99,9 @@ svg.chart{width:100%;height:120px;display:block}
   .g4{grid-template-columns:1fr 1fr}.g3,.g2,.g2e{grid-template-columns:1fr}
   .search{min-width:0;flex:1}
   table .hide-m{display:none}
+  td,th{padding:8px 6px}
+  td .btn{padding:8px 9px;margin:2px 0;min-height:36px;white-space:nowrap;font-size:12px}
+  .chip{min-height:36px}
   .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--bg2);
     border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
   .bottom-nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;
@@ -116,6 +119,7 @@ svg.chart{width:100%;height:120px;display:block}
     <div class="side-foot">运行 8 天 · 负载 <span class="num">0.08</span><br>只读模式 · 原型假数据</div>
   </aside>
   <main class="main">
+    <div style="background:rgba(251,191,36,.12);border:1px solid var(--warn);color:var(--warn);border-radius:var(--r2);padding:8px 14px;font-size:12px;font-weight:700;margin-bottom:14px;text-align:center">原型演示 · 假数据 · 未连接服务器</div>
     <div class="top">
       <div><h1 id="page-title">总览</h1><div class="sub">instance-20261109-1536 · Ubuntu 24.04.5 · ARM64 4C24G</div></div>
       <div class="search">⌕ <input id="search" placeholder="搜索应用、容器、服务、端口…"></div>
@@ -126,7 +130,7 @@ svg.chart{width:100%;height:120px;display:block}
         <div class="card"><h3>CPU</h3><div class="metric num">0.44<small> %</small></div><div class="bar"><i style="width:2%"></i></div><div class="small mut" style="margin-top:8px">4 核 · Neoverse-N1</div></div>
         <div class="card"><h3>内存</h3><div class="metric num">4.11<small> %</small></div><div class="bar"><i style="width:4%"></i></div><div class="small mut" style="margin-top:8px">0.98 / 23.4 GB</div></div>
         <div class="card"><h3>磁盘</h3><div class="metric num">2.94<small> %</small></div><div class="bar"><i style="width:3%"></i></div><div class="small mut" style="margin-top:8px">5.7 / 193 GB</div></div>
-        <div class="card"><h3>服务健康</h3><div class="metric num">12<small> / 12 正常</small></div><div class="small mut" style="margin-top:14px">5 容器 · 7 systemd 服务</div></div>
+        <div class="card"><h3>服务健康</h3><div class="metric num">14<small> / 14 正常</small></div><div class="small mut" style="margin-top:14px">5 容器 · 9 systemd 服务</div></div>
       </div>
       <div class="grid g2" style="margin-bottom:14px">
         <div class="card"><h3>资源趋势 · 24 小时（Beszel 数据）</h3><svg class="chart" id="trend" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
@@ -240,7 +244,11 @@ const APPS=[
  ['合并面板','面板','M','#f472b6','音乐刷等级','18084','systemd user'],
  ['酷狗挂机','自动化','K','#38bdf8','24 小时挂机','—','systemd user'],
  ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system'],
- ['level-daily','自动化','L','#fbbf24','三家每日任务总控','00:00 CST','timer']];
+ ['level-daily','自动化','L','#fbbf24','三家每日任务总控','00:00 CST','level-daily.timer'],
+ ['kg-api','面板','A','#22d3ee','酷狗音乐 API','127.0.0.1:3001','systemd user'],
+ ['酷狗面板','面板','酷','#38bdf8','酷狗刷等级面板','18082','systemd user'],
+ ['网易云面板','面板','网','#f87171','网易云刷等级面板','18083','systemd user'],
+ ['哔哩哔哩面板','面板','哔','#f9a8d4','哔哩哔哩刷等级面板','18085','systemd user']];
 function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
   <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
   <div><b>${a[0]}</b><div class="small mut">${a[4]}</div></div>
@@ -265,16 +273,16 @@ document.getElementById('docker-rows').innerHTML=CONTAINERS.map(c=>`<tr data-sea
  <td><b>${c[0]}</b></td><td class="hide-m mut num">${c[1]}</td>
  <td><span class="badge b-ok"><i></i>运行中</span></td><td class="hide-m num">${c[2]}</td>
  <td class="num">${c[3]}</td><td class="hide-m mut num">${c[4]}</td>
- <td><button class="btn" onclick="confirmOp('重启容器','确定重启 ${c[0]}？服务将短暂中断，操作会写入审计日志。','${c[0]} 已重启（原型模拟）')">重启</button>
+ <td><button class="btn" onclick="confirmOp('重启容器','确定重启 ${c[0]}？服务将短暂中断，原型演示，不会执行真实操作，也不会写入审计日志。','${c[0]} 已重启（原型演示，未执行）')">重启</button>
  <button class="btn" onclick="go('logs')">日志</button></td></tr>`).join('');
 const SVCS=[
  ['kg-hang','user','38 MB'],['kg-api','user','52 MB'],['kg-panel','user','18 MB'],
  ['wyy-panel','user','16 MB'],['bili-panel','user','15 MB'],['music-panel','user','17 MB'],
- ['sub-stats','system','9 MB'],['docker','system','—'],['ssh','system','—']];
+ ['订阅状态页','system','9 MB'],['docker','system','—'],['ssh','system','—']];
 document.getElementById('svc-rows').innerHTML=SVCS.map(s=>`<tr data-search="${s[0]}">
  <td><b>${s[0]}</b>.service</td><td class="mut">${s[1]}</td>
  <td><span class="badge b-ok"><i></i>active</span></td><td class="hide-m num">${s[2]}</td>
- <td><button class="btn" onclick="confirmOp('重启服务','确定重启 ${s[0]}.service？操作会写入审计日志。','${s[0]} 已重启（原型模拟）')">重启</button></td></tr>`).join('');
+ <td><button class="btn" onclick="confirmOp('重启服务','确定重启 ${s[0]}.service？原型演示，不会执行真实操作，也不会写入审计日志。','${s[0]} 已重启（原型演示，未执行）')">重启</button></td></tr>`).join('');
 const LOGS={
  '全部':[['04:05:20','i','level-daily','三家任务完成，全部成功'],
   ['04:04:47','i','beszel-agent','Starting SSH server addr=127.0.0.1:45876'],
@@ -300,7 +308,7 @@ const TASKS=[
 document.getElementById('task-rows').innerHTML=TASKS.map(t=>`<tr data-search="${t[0]}">
  <td><b>${t[0]}</b></td><td class="mut">${t[1]}</td><td class="hide-m mut">${t[2]}</td>
  <td><span class="badge b-ok"><i></i>${t[3]}</span></td>
- <td><button class="btn" onclick="confirmOp('手动触发','确定立即执行 ${t[0]}？与定时执行冲突时将返回 LOCKED。','${t[0]} 已触发（原型模拟）')">立即执行</button></td></tr>`).join('');
+ <td><button class="btn" onclick="confirmOp('手动触发','确定立即执行 ${t[0]}？原型演示，不会真正执行。','${t[0]} 已触发（原型演示，未执行）')">立即执行</button></td></tr>`).join('');
 (function(){
   const pts=(base,amp,seed)=>Array.from({length:48},(_,i)=>
     `${(i*600/47).toFixed(0)},${(110-base-Math.abs(Math.sin(i/5+seed))*amp-Math.random()*4).toFixed(0)}`).join(' ');
