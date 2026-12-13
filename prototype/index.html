@@ -8,7 +8,7 @@
 :root{
   --bg:#f5f6f8; --bg2:#ffffff; --surface:#ffffff; --surface2:#f0f2f5;
   --border:#e5e8ec; --text:#16202b; --muted:#5a6b7c; --faint:#8a99aa;
-  --accent:#0d9488; --accent-dim:rgba(13,148,136,.12);
+  --accent:#1f6feb; --accent-dim:rgba(31,111,235,.1);
   --ok:#059669; --warn:#d97706; --err:#dc2626; --info:#2563eb;
   --r1:8px; --r2:12px; --r3:16px;
   --font:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
@@ -19,21 +19,21 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 .num{font-variant-numeric:tabular-nums}
 button{font-family:inherit;cursor:pointer}
 .app{display:flex;min-height:100vh}
-.side{width:220px;flex:0 0 220px;background:#202a36;border-right:0;color:#c7d2de;
+.side{width:224px;flex:0 0 224px;background:#ffffff;border-right:1px solid var(--border);color:var(--text);
   padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
 .logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#134e4a,var(--accent));
   display:grid;place-items:center;font-weight:800;color:#06231f;font-size:15px}
-.logo b{font-size:14px;color:#fff;display:block;line-height:1.25}
-.logo span{font-size:11px;color:#8496a9}
+.logo b{font-size:15px;color:var(--accent);display:block;line-height:1.25}
+.logo span{font-size:11px;color:var(--muted)}
 .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r1);
-  color:#aebccb;border:0;background:none;width:100%;text-align:left;font-size:14px}
-.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
-.nav-item.on{background:var(--accent);color:#fff;font-weight:600}
+  color:#334155;border:1px solid transparent;background:#f7f9fc;width:100%;text-align:left;font-size:14px;margin-bottom:6px;padding:11px 12px;border-radius:10px}
+.nav-item:hover{background:#fff;color:var(--accent)}
+.nav-item.on{background:#fff;color:var(--accent);font-weight:700;border-color:var(--accent);box-shadow:0 2px 8px rgba(31,111,235,.15)}
 .nav-item .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.nav-item .soon{margin-left:auto;font-size:10px;color:#8496a9;border:1px solid rgba(255,255,255,.18);
+.nav-item .soon{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--border);
   padding:1px 6px;border-radius:99px}
-.side-foot{margin-top:auto;padding:10px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:#8496a9}
+.side-foot{margin-top:auto;padding:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 .main{flex:1;min-width:0;padding:20px 24px 90px;max-width:1280px;margin:0 auto;width:100%}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .top h1{font-size:20px;font-weight:700}
@@ -92,9 +92,14 @@ tr:last-child td{border-bottom:0}
   padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
 .toast.on{opacity:1;transform:translateX(-50%)}
 .bottom-nav{display:none}
+.menu-btn{display:none;width:38px;height:38px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:17px;place-items:center}
 svg.chart{width:100%;height:120px;display:block}
 @media (max-width:860px){
-  .side{display:none}
+  .side{display:flex;position:fixed;left:0;top:0;z-index:70;transform:translateX(-100%);transition:transform .25s;box-shadow:8px 0 30px rgba(16,24,40,.18)}
+  .side.open{transform:none}
+  .drawer-bg{display:none;position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:65}
+  .drawer-bg.on{display:block}
+  .menu-btn{display:grid!important}
   .main{padding:16px 14px 96px}
   .g4{grid-template-columns:1fr 1fr}.g3,.g2,.g2e{grid-template-columns:1fr}
   .search{min-width:0;flex:1}
@@ -120,7 +125,7 @@ svg.chart{width:100%;height:120px;display:block}
   </aside>
   <main class="main">
     <div style="background:#fffbeb;border:1px solid rgba(217,119,6,.5);color:var(--warn);border-radius:var(--r2);padding:8px 14px;font-size:12px;font-weight:700;margin-bottom:14px;text-align:center">原型演示 · 假数据 · 未连接服务器</div>
-    <div class="top">
+    <div class="top"><button class="menu-btn" onclick="toggleDrawer()">☰</button>
       <div><h1 id="page-title">总览</h1><div class="sub">instance-20261109-1536 · Ubuntu 24.04.5 · ARM64 4C24G</div></div>
       <div class="search">⌕ <input id="search" placeholder="搜索应用、容器、服务、端口…"></div>
       <div class="health"><i></i>全部正常</div>
@@ -208,6 +213,7 @@ svg.chart{width:100%;height:120px;display:block}
     </section>
   </main>
 </div>
+<div class="drawer-bg" id="drawer-bg" onclick="toggleDrawer()"></div>
 <nav class="bottom-nav" id="bottom-nav"></nav>
 <div class="modal-bg" id="modal-bg"><div class="modal">
   <h2 id="modal-title">确认操作</h2><p class="mut small" id="modal-body"></p>
@@ -231,15 +237,19 @@ let cur='overview';
 function renderNav(){
   const groups=[['概览',['overview']],['资源',['apps','docker','system','network','files']],['运维',['logs','tasks','backup']],['系统',['security','settings']]];
   document.getElementById('nav').innerHTML=groups.map(([g,ids])=>
-   `<div style="font-size:11px;color:#68798c;padding:14px 10px 6px">${g}</div>`+
+   `<div style="font-size:11px;color:var(--faint);padding:12px 10px 6px">${g}</div>`+
    ids.map(id=>{const[,name,,soon]=NAV.find(n=>n[0]===id);
-   return `<button class="nav-item ${cur===id?'on':''}" onclick="go('${id}')">${name}${soon?'<span class="soon">规划</span>':'<span class="dot"></span>'}</button>`}).join('')).join('');
+   const ic=NAV.find(n=>n[0]===id)[2];return `<button class="nav-item ${cur===id?'on':''}" onclick="go('${id}')"><span style="font-size:16px;width:20px;text-align:center">${ic}</span>${name}${soon?'<span class="soon">规划</span>':'<span class="dot"></span>'}</button>`}).join('')).join('');
   const main=NAV.filter(n=>!n[3]);
   document.getElementById('bottom-nav').innerHTML=main.map(([id,name,ic])=>
    `<button class="${cur===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${name}</button>`).join('');
 }
+function toggleDrawer(){document.querySelector('.side').classList.toggle('open');
+  document.getElementById('drawer-bg').classList.toggle('on');}
 function go(id){
   cur=id;renderNav();
+  document.querySelector('.side').classList.remove('open');
+  document.getElementById('drawer-bg').classList.remove('on');
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   const soon=NAV.find(n=>n[0]===id)[3];
   document.getElementById(soon?'page-soon':'page-'+id).classList.add('on');
