@@ -20,7 +20,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 button{font-family:inherit;cursor:pointer}
 .app{display:flex;min-height:100vh}
 .side{width:224px;flex:0 0 224px;background:#ffffff;border-right:1px solid var(--border);color:var(--text);
-  padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+  padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow-y:auto}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
 .logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#134e4a,var(--accent));
   display:grid;place-items:center;font-weight:800;color:#06231f;font-size:15px}
@@ -261,12 +261,14 @@ function renderNav(){
   document.getElementById('bottom-nav').innerHTML=main.map(([id,name,ic])=>
    `<button class="${cur===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${name}</button>`).join('');
 }
-function toggleDrawer(){document.querySelector('.side').classList.toggle('open');
-  document.getElementById('drawer-bg').classList.toggle('on');}
+function toggleDrawer(){const open=document.querySelector('.side').classList.toggle('open');
+  document.getElementById('drawer-bg').classList.toggle('on',open);
+  document.body.style.overflow=open?'hidden':'';}
 function go(id){
   cur=id;renderNav();
   document.querySelector('.side').classList.remove('open');
   document.getElementById('drawer-bg').classList.remove('on');
+  document.body.style.overflow='';
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
   const soon=NAV.find(n=>n[0]===id)[3];
   document.getElementById(soon?'page-soon':'page-'+id).classList.add('on');
