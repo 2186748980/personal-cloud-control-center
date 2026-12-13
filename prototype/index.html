@@ -8,7 +8,7 @@
 :root{
   --bg:#f5f6f8; --bg2:#ffffff; --surface:#ffffff; --surface2:#f0f2f5;
   --border:#e5e8ec; --text:#16202b; --muted:#5a6b7c; --faint:#8a99aa;
-  --accent:#1f6feb; --accent-dim:rgba(31,111,235,.1);
+  --accent:#0066ff; --accent-dim:rgba(31,111,235,.1);
   --ok:#059669; --warn:#d97706; --err:#dc2626; --info:#2563eb;
   --r1:8px; --r2:12px; --r3:16px;
   --font:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
@@ -51,7 +51,7 @@ button{font-family:inherit;cursor:pointer}
 .g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
 .g2{grid-template-columns:2fr 1fr} .g2e{grid-template-columns:1fr 1fr}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:16px;box-shadow:0 1px 3px rgba(16,24,40,.06)}
-.card h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.card h3{font-size:14px;color:var(--text);font-weight:700;margin-bottom:12px;padding-left:10px;border-left:3px solid var(--accent);line-height:1.2}
 .metric{font-size:28px;font-weight:750;line-height:1.15}
 .metric small{font-size:13px;color:var(--muted);font-weight:500}
 .bar{height:6px;background:var(--surface2);border-radius:99px;margin-top:10px;overflow:hidden}
@@ -140,6 +140,23 @@ svg.chart{width:100%;height:120px;display:block}
           <button class="btn primary" onclick="toggleEdit()">完成</button>
           <button class="btn" onclick="resetWidgets()">恢复默认</button></div>
       </div>
+      <div class="widget" data-w="stats"><div class="card" style="margin-bottom:14px"><h3>概览</h3>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);text-align:center;gap:8px">
+          <div><div class="small mut">容器</div><div class="metric num" style="color:var(--accent)">5</div></div>
+          <div><div class="small mut">应用</div><div class="metric num" style="color:var(--accent)">6</div></div>
+          <div><div class="small mut">服务</div><div class="metric num" style="color:var(--accent)">9</div></div>
+          <div><div class="small mut">任务</div><div class="metric num" style="color:var(--accent)">4</div></div>
+          <div><div class="small mut">异常</div><div class="metric num" style="color:var(--accent)">0</div></div>
+        </div></div></div>
+      <div class="widget" data-w="rings"><div class="card" style="margin-bottom:14px"><h3>状态</h3>
+        <div id="rings" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;text-align:center"></div></div></div>
+      <div class="widget" data-w="sysinfo"><div class="card" style="margin-bottom:14px"><h3>系统信息</h3>
+        <table><tbody>
+        <tr><td class="mut" style="width:130px;background:#f7f9fc">主机名称</td><td class="num">instance-20261109-1536</td></tr>
+        <tr><td class="mut" style="background:#f7f9fc">发行版本</td><td>Ubuntu 24.04.5 LTS</td></tr>
+        <tr><td class="mut" style="background:#f7f9fc">系统类型</td><td>ARM64 · 4 核 24 GB</td></tr>
+        <tr><td class="mut" style="background:#f7f9fc">运行时间</td><td class="num">8 天</td></tr>
+        </tbody></table></div></div>
       <div class="widget" data-w="metrics"><div class="grid g4" style="margin-bottom:14px">
         <div class="card"><h3>CPU</h3><div class="metric num">0.44<small> %</small></div><div class="bar"><i style="width:2%"></i></div><div class="small mut" style="margin-top:8px">4 核 · Neoverse-N1</div></div>
         <div class="card"><h3>内存</h3><div class="metric num">4.11<small> %</small></div><div class="bar"><i style="width:4%"></i></div><div class="small mut" style="margin-top:8px">0.98 / 23.4 GB</div></div>
@@ -351,7 +368,7 @@ document.getElementById('search').addEventListener('input',e=>{
     el.style.display=!q||el.dataset.search.toLowerCase().includes(q)?'':'none'});
   if(q&&cur==='overview')go('apps');
 });
-const WIDGETS=[['metrics','核心指标（CPU/内存/磁盘/健康）'],['trend','资源趋势与异常事件'],['apps','应用状态'],['tasks','任务与公网暴露']];
+const WIDGETS=[['stats','概览统计条'],['rings','状态圆环'],['sysinfo','系统信息'],['metrics','核心指标（CPU/内存/磁盘/健康）'],['trend','资源趋势与异常事件'],['apps','应用状态'],['tasks','任务与公网暴露']];
 let wState=JSON.parse(localStorage.getItem('pccc-widgets')||'null')||WIDGETS.map(w=>({id:w[0],show:true}));
 function applyWidgets(){
   const sec=document.getElementById('page-overview');
@@ -371,6 +388,14 @@ function resetWidgets(){wState=WIDGETS.map(w=>({id:w[0],show:true}));saveWidgets
 function toggleEdit(){const p=document.getElementById('edit-panel');
   const open=p.style.display==='none';p.style.display=open?'':'none';
   document.getElementById('edit-btn').textContent=open?'完成编辑':'编辑总览';}
+document.getElementById('rings').innerHTML=[['负载',2,'0.08','运行流畅'],['CPU',0.44,'0.44%','(0.02/4) 核'],['内存',4.11,'4.11%','0.98GB/23.4GB'],['根目录',2.94,'2.94%','5.7GB/193GB']].map(r=>{
+  const c=2*Math.PI*34,off=c*(1-Math.min(r[1],100)/100);
+  return `<div><svg width="88" height="88" viewBox="0 0 88 88">
+    <circle cx="44" cy="44" r="34" fill="none" stroke="#e3edfd" stroke-width="8"/>
+    <circle cx="44" cy="44" r="34" fill="none" stroke="#0066ff" stroke-width="8" stroke-linecap="round"
+      stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 44 44)"/>
+    <text x="44" y="49" text-anchor="middle" font-size="15" font-weight="700" fill="#16202b">${r[2]}</text></svg>
+    <div class="small" style="font-weight:600">${r[0]}</div><div class="small mut">${r[3]}</div></div>`}).join('');
 applyWidgets();
 function openPanel(e){
   e.preventDefault();
