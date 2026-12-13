@@ -258,7 +258,7 @@ const APPS=[
 function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
   <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
   <div><b>${a[0]}</b><div class="small mut">${a[4]}</div>
-  ${a[7]?`<a href="${a[7]}" target="_blank" rel="noopener" style="color:#2563eb;font-size:12px">${a[7].replace('https://','')}</a>`:''}</div>
+  ${a[7]?`<a href="${a[7]}" target="_blank" rel="noopener" ${a[0]==='等级加速'?'onclick="return openPanel(event)"':''} style="color:#2563eb;font-size:12px">${a[7].replace('https://','')}</a>`:''}</div>
   <span class="badge b-ok" style="margin-left:auto"><i></i>运行中</span></div>
   <div class="small mut num">${a[5]}</div><div class="small mut">${a[6]} · ${a[1]}</div></div>`}
 document.getElementById('ov-apps').innerHTML=APPS.slice(0,4).map(appCard).join('');
@@ -362,6 +362,14 @@ function toggleEdit(){const p=document.getElementById('edit-panel');
   const open=p.style.display==='none';p.style.display=open?'':'none';
   document.getElementById('edit-btn').textContent=open?'完成编辑':'编辑总览';}
 applyWidgets();
+function openPanel(e){
+  e.preventDefault();
+  let t=localStorage.getItem('pccc-panel-token');
+  if(!t){t=prompt('输入等级加速面板的访问令牌（只存在这台设备浏览器里，不上传）');
+    if(!t)return false;localStorage.setItem('pccc-panel-token',t.trim());}
+  window.open('https://music.129-221-129-4.sslip.io/'+t.trim()+'/','_blank');
+  return false;
+}
 renderNav();renderApps();renderLogs();
 const startPage=new URLSearchParams(location.search).get('page');
 if(startPage&&TITLES[startPage])go(startPage);
