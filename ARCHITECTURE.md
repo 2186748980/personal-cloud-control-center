@@ -100,3 +100,9 @@ Docker Socket 是 root 等价权限：能访问 socket 就能创建挂载宿主�
 2. Go systemd D-Bus 库对 user/system 两条通道的实际连接方式与权限行为，阶段 3 原型验证。
 3. SQLite WAL 可靠备份：在线备份 API 或停写快照 + WAL checkpoint 的恢复一致性，阶段 3 验证并写恢复演练。
 4. SSE：会话认证（Cookie）、断线游标恢复、单用户连接数上限、反代超时，阶段 3 验证。
+
+## 11. Docker Proxy 数据过滤（最终修订）
+
+- Inspect 数据过滤：Proxy 返回前剔除可能泄露秘密的字段——Config.Env（环境变量常含密钥）、Mounts 的宿主机源路径（只保留目标路径与类型）、HostConfig 中的设备/权限细节、Labels 中疑似令牌的值。过滤在 Proxy 侧完成，后端拿到的已是脱敏数据。
+- 纠正表述：Docker Socket 挂载加 `:ro` 只是挂载层只读，**不等于 API 只读**——经 socket 仍可发 POST 创建容器。Beszel Agent 的 `:ro` 挂载同理，其安全性来自 Agent 自身只读行为而非挂载标志。真正的只读靠 Proxy 的方法+路径白名单。
+- Proxy 身份与边界见 SECURITY §15。

@@ -32,13 +32,13 @@
 
 - 白名单动作：后端与 agent 只接受枚举动作（restart/stop/start 等）+ 目标 ID，永不接受命令字符串、shell 片段、任意路径。
 - 高风险二次确认：删除、恢复、kill、文件覆盖等需确认令牌（绑定用户+目标+短时效），前端弹窗明示后果。
-- 最小权限：pccc-server 以 ubuntu 运行；root 操作经 pccc-agent 的 unix socket，agent 校验调用方 uid 与动作白名单；Docker Socket 仅后端进程可达。
+- 最小权限：pccc-server 以 ubuntu 运行；root 操作经 pccc-agent 的 unix socket，agent 校验调用方 uid 与动作白名单；Docker 访问只经只读 API Proxy（§8），后端永不直持 Docker Socket；写操作只经 Agent 白名单。
 - 请求体 64KB 上限、Content-Length 严格校验（复用 P7 规则）；全部输入服务端校验，输出编码防 XSS。
 - CSRF：SameSite Cookie + 写操作自定义头校验。
 
 ## 5. 数据与文件边界
 
-- 文件管理根目录白名单；符号链接解析后仍须在白名单内；敏感文件（cookie.txt、*token*、*.key、vaultwarden 数据、notify 配置）默认不可读、列表打码，admin 亦需显式解锁并审计。
+- 文件管理根目录白名单；符号链接解析后仍须在白名单内；敏感文件（cookie.txt、*token*、*.key、vaultwarden 数据、notify 配置）默认不可读、列表打码，admin 亦不可读（§11）；解锁只能改 Agent 侧配置并审计，界面内无解锁入口。
 - 日志脱敏：令牌路径、Authorization、cookie 形态字符串在输出前打码。
 - 密钥不落明文：TOTP 种子加密存储；Restic 仓库密码与 R2 密钥存 600 权限文件或经 agent 注入，不进数据库明文、不进日志。
 - SQLite 与配置 600 权限；备份包含控制台自身数据。
@@ -95,3 +95,33 @@ Docker Socket = root 等价。Web 后端直接持有不受限制的 socket 意�
 ## 13. 审计可信度（评审修订）
 
 SQLite「只追加」是应用层约束，不等于不可篡改：拿到数据库文件或 root 的人可改。明确定位为「防误改与事后追溯」，不宣称防篡改。增强措施：审计表哈希链（每条含前条哈希，改动可检出）；每日审计摘要随备份异地保存（R2）；保留策略：在线保留 180 天，归档随备份保留；完整性校验纳入安全中心定期任务，校验失败告警。
+
+## 14. confirm_token 防重放（最终修订）
+
+- 结构：服务端签发，含 jti（唯一 ID）、sub（用户）、aud（固定为 pccc-agent）、action、target、params_digest、iat、exp（≤60 秒）；HMAC 签名，密钥仅存于后端与 Agent 的 600 配置，不进数据库。
+- Agent 侧持久化消费记录：已用 jti 落 Agent 本地存储（保留至 exp+1 小时），校验与消费在同一原子操作内完成（先记消费再执行动作），并发重放只有一个能成功。
+- 受众验证：aud 不符、签名不符、过期、jti 已消费，一律拒绝并审计告警。
+
+## 15. Docker Proxy 边界（最终修订）
+
+- 独立运行身份：专用系统用户（pccc-docker-proxy），仅加入 docker 组；后端用户不在 docker 组。
+- Unix Socket 访问边界：Proxy 对后端暴露的 socket 权限 660、属主 proxy 用户、组限定后端用户；校验调用方 uid，非后端进程拒绝。
+- 严格路径解析：方法+路径模板精确匹配白名单（如 GET /v1.43/containers/{id}/json 的 id 须为 64 位十六进制或已知容器名），拒绝编码绕过（%2e、双斜杠、查询参数注入 exec/attach 等端点）。
+- 失败关闭：解析异常、Docker 返回异常、超时，一律拒绝并返回错误，不降级直连、不放宽白名单。
+- 攻击面：Proxy 本身是持有 Docker Socket 的最小组件，代码量刻意压小、无业务逻辑、无网络监听（仅 unix socket），单独审计与更新。
+
+## 16. 文件安全补强（最终修订）
+
+- 基于目录 FD 的安全打开：以 openat2（RESOLVE_BENEATH|RESOLVE_NO_SYMLINKS）或逐级 openat+O_NOFOLLOW 从白名单根 FD 向下打开，全程不使用路径字符串重解析，消除 TOCTOU 路径竞态。
+- 属主权限边界：后端以 ubuntu 运行，天然读不了 root 文件；第一版禁止任意特权文件编辑——文件编辑只限 ubuntu 属主且在白名单内的普通文件，系统配置编辑不在第一版范围。
+- 硬链接：打开后 fstat 校验 nlink 与 inode 是否命中敏感文件清单，命中拒绝。
+
+## 17. 审计外部锚定（最终修订）
+
+- 每日摘要格式：JSON Lines 一条，含日期、审计条数、哈希链头、签名（后端密钥 HMAC）。
+- 外部锚定：摘要每日上传 Cloudflare R2 独立桶/前缀，与备份分离；本地改审计无法同步改已锚定摘要，校验时比对链头。
+- R2 保护：开启对象版本控制；如桶支持保留锁定（Object Lock）则启用合规模式保留 180 天；不支持时以版本控制+独立凭据（只写不删）兜底，并在安全中心明示保护等级。
+
+## 18. 管理员 TOTP 最终决定
+
+**管理员强制 TOTP**：admin 账号未绑定 TOTP 前只能完成绑定流程，不能执行任何写操作；viewer/operator 可选。理由：控制台是整机管理面，单密码不够。恢复流程：恢复码（绑定时生成、哈希存储、单次使用）→ 丢失则本机 CLI 重置（需 SSH 权限，审计+吊销全部会话+强制重新绑定）。
