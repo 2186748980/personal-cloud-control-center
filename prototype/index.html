@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personal Cloud Control Center — 原型</title>
+<style>
+:root{
+  --bg:#0e1216; --bg2:#12181f; --surface:#161e27; --surface2:#1b2531;
+  --border:#24303d; --text:#e6edf3; --muted:#8b9bab; --faint:#5c6d7d;
+  --accent:#2dd4bf; --accent-dim:rgba(45,212,191,.12);
+  --ok:#34d399; --warn:#fbbf24; --err:#f87171; --info:#60a5fa;
+  --r1:8px; --r2:12px; --r3:16px;
+  --font:-apple-system,"PingFang SC","Microsoft YaHei",Segoe UI,sans-serif;
+  --mono:ui-monospace,"SF Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.55}
+.num{font-variant-numeric:tabular-nums}
+button{font-family:inherit;cursor:pointer}
+.app{display:flex;min-height:100vh}
+.side{width:216px;flex:0 0 216px;background:var(--bg2);border-right:1px solid var(--border);
+  padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#134e4a,var(--accent));
+  display:grid;place-items:center;font-weight:800;color:#06231f;font-size:15px}
+.logo b{font-size:14px;display:block;line-height:1.25}
+.logo span{font-size:11px;color:var(--muted)}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r1);
+  color:var(--muted);border:0;background:none;width:100%;text-align:left;font-size:14px}
+.nav-item:hover{background:var(--surface);color:var(--text)}
+.nav-item.on{background:var(--accent-dim);color:var(--accent);font-weight:600}
+.nav-item .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.nav-item .soon{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--border);
+  padding:1px 6px;border-radius:99px}
+.side-foot{margin-top:auto;padding:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.main{flex:1;min-width:0;padding:20px 24px 90px;max-width:1280px;margin:0 auto;width:100%}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.top h1{font-size:20px;font-weight:700}
+.top .sub{color:var(--muted);font-size:12px}
+.search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface);
+  border:1px solid var(--border);border-radius:var(--r1);padding:7px 12px;min-width:220px}
+.search input{background:none;border:0;outline:0;color:var(--text);font-size:13px;width:100%}
+.health{display:flex;align-items:center;gap:7px;background:rgba(52,211,153,.1);color:var(--ok);
+  padding:7px 12px;border-radius:99px;font-size:12px;font-weight:600}
+.health i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
+.page{display:none}.page.on{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.page.on{animation:none}}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,1fr)} .g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:2fr 1fr} .g2e{grid-template-columns:1fr 1fr}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:16px}
+.card h3{font-size:13px;color:var(--muted);font-weight:600;margin-bottom:10px}
+.metric{font-size:28px;font-weight:750;line-height:1.15}
+.metric small{font-size:13px;color:var(--muted);font-weight:500}
+.bar{height:6px;background:var(--surface2);border-radius:99px;margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.mut{color:var(--muted)} .small{font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--faint);font-weight:600;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--border)}
+td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px}
+.badge i{width:7px;height:7px;border-radius:50%}
+.b-ok{background:rgba(52,211,153,.12);color:var(--ok)} .b-ok i{background:var(--ok)}
+.b-warn{background:rgba(251,191,36,.12);color:var(--warn)} .b-warn i{background:var(--warn)}
+.b-mut{background:var(--surface2);color:var(--muted)} .b-mut i{background:var(--faint)}
+.btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);
+  padding:6px 14px;border-radius:var(--r1);font-size:13px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.chip{padding:5px 14px;border-radius:99px;border:1px solid var(--border);background:none;color:var(--muted);font-size:13px}
+.chip.on{background:var(--accent-dim);color:var(--accent);border-color:var(--accent)}
+.app-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.app-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);padding:16px}
+.app-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.app-ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:14px;color:#0b1116}
+.log{background:#0a0e12;border:1px solid var(--border);border-radius:var(--r2);padding:14px;
+  font-family:var(--mono);font-size:12px;line-height:1.75;overflow-x:auto;white-space:pre-wrap;word-break:break-all}
+.log .t{color:var(--faint)} .log .e{color:var(--err)} .log .w{color:var(--warn)} .log .i{color:var(--info)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(4,8,12,.7);backdrop-filter:blur(3px);
+  place-items:center;z-index:50;padding:16px}
+.modal-bg.on{display:grid}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:var(--r3);
+  padding:22px;max-width:420px;width:100%}
+.modal h2{font-size:16px;margin-bottom:8px}
+.modal .acts{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+.toast{position:fixed;bottom:84px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--surface2);border:1px solid var(--accent);color:var(--text);
+  padding:10px 18px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.bottom-nav{display:none}
+svg.chart{width:100%;height:120px;display:block}
+@media (max-width:860px){
+  .side{display:none}
+  .main{padding:16px 14px 96px}
+  .g4{grid-template-columns:1fr 1fr}.g3,.g2,.g2e{grid-template-columns:1fr}
+  .search{min-width:0;flex:1}
+  table .hide-m{display:none}
+  .bottom-nav{display:flex;position:fixed;bottom:0;left:0;right:0;background:var(--bg2);
+    border-top:1px solid var(--border);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:40}
+  .bottom-nav button{flex:1;background:none;border:0;color:var(--muted);font-size:11px;
+    padding:7px 0;border-radius:var(--r1);display:flex;flex-direction:column;align-items:center;gap:2px}
+  .bottom-nav button.on{color:var(--accent);font-weight:700}
+  .bottom-nav .ic{font-size:16px;line-height:1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="logo"><div class="logo-mark">P</div><div><b>Control Center</b><span>Oracle A1 · 新加坡</span></div></div>
+    <div id="nav"></div>
+    <div class="side-foot">运行 8 天 · 负载 <span class="num">0.08</span><br>只读模式 · 原型假数据</div>
+  </aside>
+  <main class="main">
+    <div class="top">
+      <div><h1 id="page-title">总览</h1><div class="sub">instance-20261109-1536 · Ubuntu 24.04.5 · ARM64 4C24G</div></div>
+      <div class="search">⌕ <input id="search" placeholder="搜索应用、容器、服务、端口…"></div>
+      <div class="health"><i></i>全部正常</div>
+    </div>
+    <section class="page on" id="page-overview">
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card"><h3>CPU</h3><div class="metric num">0.44<small> %</small></div><div class="bar"><i style="width:2%"></i></div><div class="small mut" style="margin-top:8px">4 核 · Neoverse-N1</div></div>
+        <div class="card"><h3>内存</h3><div class="metric num">4.11<small> %</small></div><div class="bar"><i style="width:4%"></i></div><div class="small mut" style="margin-top:8px">0.98 / 23.4 GB</div></div>
+        <div class="card"><h3>磁盘</h3><div class="metric num">2.94<small> %</small></div><div class="bar"><i style="width:3%"></i></div><div class="small mut" style="margin-top:8px">5.7 / 193 GB</div></div>
+        <div class="card"><h3>服务健康</h3><div class="metric num">12<small> / 12 正常</small></div><div class="small mut" style="margin-top:14px">5 容器 · 7 systemd 服务</div></div>
+      </div>
+      <div class="grid g2" style="margin-bottom:14px">
+        <div class="card"><h3>资源趋势 · 24 小时（Beszel 数据）</h3><svg class="chart" id="trend" viewBox="0 0 600 120" preserveAspectRatio="none"></svg>
+          <div class="small mut">CPU <span style="color:var(--accent)">—</span>　内存 <span style="color:var(--info)">—</span></div></div>
+        <div class="card"><h3>最近异常事件</h3>
+          <p class="small" style="padding:6px 0"><span class="badge b-warn"><i></i>提醒</span> rpcbind 111 公网监听（历史遗留）</p>
+          <p class="small" style="padding:6px 0"><span class="badge b-mut"><i></i>信息</span> Beszel 登录页未加 basic_auth</p>
+          <p class="small mut" style="padding:6px 0">过去 24 小时无服务异常退出</p></div>
+      </div>
+      <div class="card" style="margin-bottom:14px"><h3>应用状态</h3><div class="app-grid" id="ov-apps"></div></div>
+      <div class="grid g2e">
+        <div class="card"><h3>任务</h3><p class="small">昨晚 00:00 三家刷等级 <span class="badge b-ok"><i></i>全部成功</span></p>
+          <p class="small mut" style="margin-top:6px">酷狗挂机中 · 158,709 分钟 · 距 11 级 41,291 分钟</p></div>
+        <div class="card"><h3>公网暴露</h3><p class="small num">22 · 80 · 443 · 8443 · 8444/udp · 19090</p>
+          <p class="small mut" style="margin-top:6px">本机监听已验证 · OCI 云侧规则 <span class="badge b-warn"><i></i>未验证</span></p></div>
+      </div>
+    </section>
+    <section class="page" id="page-apps">
+      <div class="chips" id="app-chips"></div>
+      <div class="app-grid" id="app-grid"></div>
+    </section>
+    <section class="page" id="page-docker">
+      <div class="card"><h3>容器 · 5 个运行中</h3>
+        <table><thead><tr><th>容器</th><th class="hide-m">镜像</th><th>状态</th><th class="hide-m">CPU</th><th>内存</th><th class="hide-m">端口</th><th>操作</th></tr></thead>
+        <tbody id="docker-rows"></tbody></table></div>
+      <div class="grid g3" style="margin-top:14px">
+        <div class="card"><h3>镜像</h3><div class="metric num">5</div><div class="small mut">共 690 MB · 无悬空镜像</div></div>
+        <div class="card"><h3>网络</h3><div class="metric num">6</div><div class="small mut">含 2 个空网络（历史残留）</div></div>
+        <div class="card"><h3>数据卷</h3><div class="metric num">0</div><div class="small mut">全部绑定挂载于 home</div></div>
+      </div>
+    </section>
+    <section class="page" id="page-system">
+      <div class="grid g4" style="margin-bottom:14px">
+        <div class="card"><h3>运行时间</h3><div class="metric num">8<small> 天</small></div></div>
+        <div class="card"><h3>负载</h3><div class="metric num">0.08</div><div class="small mut">1 / 5 / 15 分钟 0.08 · 0.11 · 0.09</div></div>
+        <div class="card"><h3>进程</h3><div class="metric num">142</div></div>
+        <div class="card"><h3>内核</h3><div class="metric num" style="font-size:20px;padding-top:6px">6.8.0</div><div class="small mut">Ubuntu 24.04.5 LTS</div></div>
+      </div>
+      <div class="card"><h3>systemd 服务</h3>
+        <table><thead><tr><th>服务</th><th>范围</th><th>状态</th><th class="hide-m">内存</th><th>操作</th></tr></thead>
+        <tbody id="svc-rows"></tbody></table></div>
+    </section>
+    <section class="page" id="page-logs">
+      <div class="chips" id="log-chips"></div>
+      <div class="log" id="log-box"></div>
+    </section>
+    <section class="page" id="page-tasks">
+      <div class="grid g3" style="margin-bottom:14px">
+        <div class="card"><h3>酷狗刷等级</h3><p><span class="badge b-ok"><i></i>挂机中</span></p>
+          <p class="small mut" style="margin-top:8px">158,709 分钟 · 10 级 · 距 11 级约 29 天</p></div>
+        <div class="card"><h3>网易云刷等级</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
+          <p class="small mut" style="margin-top:8px">7 级 · 距 8 级差 950 首 / 62 天登录</p></div>
+        <div class="card"><h3>哔哩哔哩刷等级</h3><p><span class="badge b-ok"><i></i>今日完成</span></p>
+          <p class="small mut" style="margin-top:8px">免费模式 · 每天 15 经验</p></div>
+      </div>
+      <div class="card"><h3>定时任务</h3>
+        <table><thead><tr><th>任务</th><th>计划</th><th class="hide-m">上次执行</th><th>结果</th><th>操作</th></tr></thead>
+        <tbody id="task-rows"></tbody></table></div>
+    </section>
+    <section class="page" id="page-soon">
+      <div class="card" style="text-align:center;padding:56px 20px">
+        <div style="font-size:32px;margin-bottom:10px">◐</div>
+        <h3 style="font-size:15px;color:var(--text)" id="soon-title">模块规划中</h3>
+        <p class="mut small" style="max-width:420px;margin:8px auto 0" id="soon-desc"></p>
+      </div>
+    </section>
+  </main>
+</div>
+<nav class="bottom-nav" id="bottom-nav"></nav>
+<div class="modal-bg" id="modal-bg"><div class="modal">
+  <h2 id="modal-title">确认操作</h2><p class="mut small" id="modal-body"></p>
+  <div class="acts"><button class="btn" onclick="closeModal()">取消</button>
+  <button class="btn primary" id="modal-ok">确认</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const NAV=[
+ ['overview','总览','▦'],['apps','应用','▤'],['docker','Docker','⬢'],['system','系统','⚙'],
+ ['network','网络','⇄','soon'],['files','文件','▭','soon'],['logs','日志','≡'],['tasks','任务','◷'],
+ ['backup','备份','⛉','soon'],['security','安全','⛨','soon'],['settings','设置','⚒','soon']];
+const SOON={network:'监听端口、Caddy 站点与证书、公网暴露五层验证。阶段 3 只读盘点先行。',
+ files:'白名单根目录浏览/下载/编辑，敏感文件默认不可读。阶段 5 开放。',
+ backup:'Restic → Cloudflare R2 备份计划、历史与恢复验证。阶段 6。',
+ security:'暴露基线、权限审计、操作审计、异常告警。阶段 6。',
+ settings:'账号、TOTP、通知渠道、功能开关。'};
+const TITLES={overview:'总览',apps:'应用资产',docker:'Docker 管理',system:'Linux 系统',logs:'日志中心',tasks:'任务中心',
+ network:'网络管理',files:'文件管理',backup:'备份中心',security:'安全中心',settings:'设置'};
+let cur='overview';
+function renderNav(){
+  document.getElementById('nav').innerHTML=NAV.map(([id,name,,soon])=>
+   `<button class="nav-item ${cur===id?'on':''}" onclick="go('${id}')">${name}${soon?'<span class="soon">规划</span>':'<span class="dot"></span>'}</button>`).join('');
+  const main=NAV.filter(n=>!n[3]);
+  document.getElementById('bottom-nav').innerHTML=main.map(([id,name,ic])=>
+   `<button class="${cur===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${name}</button>`).join('');
+}
+function go(id){
+  cur=id;renderNav();
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  const soon=NAV.find(n=>n[0]===id)[3];
+  document.getElementById(soon?'page-soon':'page-'+id).classList.add('on');
+  document.getElementById('page-title').textContent=TITLES[id];
+  if(soon){document.getElementById('soon-title').textContent=TITLES[id]+' · 规划中';
+    document.getElementById('soon-desc').textContent=SOON[id];}
+  window.scrollTo({top:0});
+}
+const APPS=[
+ ['Vaultwarden','基础设施','V','#f59e0b','密码库','vw.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8082'],
+ ['sing-box','代理','S','#60a5fa','代理节点','8443 / 8444','容器 · 公网'],
+ ['Caddy','基础设施','C','#34d399','反向代理与证书','80 / 443','容器 · host 网络'],
+ ['Beszel','监控','B','#2dd4bf','资源监控','beszel.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8090'],
+ ['合并面板','面板','M','#f472b6','音乐刷等级','18084','systemd user'],
+ ['酷狗挂机','自动化','K','#38bdf8','24 小时挂机','—','systemd user'],
+ ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system'],
+ ['level-daily','自动化','L','#fbbf24','三家每日任务总控','00:00 CST','timer']];
+function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
+  <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
+  <div><b>${a[0]}</b><div class="small mut">${a[4]}</div></div>
+  <span class="badge b-ok" style="margin-left:auto"><i></i>运行中</span></div>
+  <div class="small mut num">${a[5]}</div><div class="small mut">${a[6]} · ${a[1]}</div></div>`}
+document.getElementById('ov-apps').innerHTML=APPS.slice(0,4).map(appCard).join('');
+let appFilter='全部';
+function renderApps(){
+  const cats=['全部',...new Set(APPS.map(a=>a[1]))];
+  document.getElementById('app-chips').innerHTML=cats.map(c=>
+   `<button class="chip ${appFilter===c?'on':''}" onclick="appFilter='${c}';renderApps()">${c}</button>`).join('');
+  document.getElementById('app-grid').innerHTML=
+   APPS.filter(a=>appFilter==='全部'||a[1]===appFilter).map(appCard).join('');
+}
+const CONTAINERS=[
+ ['beszel','henrygd/beszel:latest','0.00%','12.1 MB','127.0.0.1:8090'],
+ ['beszel-agent','henrygd/beszel-agent:latest','0.00%','4.8 MB','127.0.0.1:45876'],
+ ['caddy','caddy:2-alpine','0.00%','62.3 MB','80 / 443'],
+ ['singbox','ghcr.io/sagernet/sing-box:latest','0.00%','95.5 MB','8443 / 8444'],
+ ['vaultwarden','vaultwarden/server:latest','0.00%','11.3 MB','127.0.0.1:8082']];
+document.getElementById('docker-rows').innerHTML=CONTAINERS.map(c=>`<tr data-search="${c[0]} ${c[1]}">
+ <td><b>${c[0]}</b></td><td class="hide-m mut num">${c[1]}</td>
+ <td><span class="badge b-ok"><i></i>运行中</span></td><td class="hide-m num">${c[2]}</td>
+ <td class="num">${c[3]}</td><td class="hide-m mut num">${c[4]}</td>
+ <td><button class="btn" onclick="confirmOp('重启容器','确定重启 ${c[0]}？服务将短暂中断，操作会写入审计日志。','${c[0]} 已重启（原型模拟）')">重启</button>
+ <button class="btn" onclick="go('logs')">日志</button></td></tr>`).join('');
+const SVCS=[
+ ['kg-hang','user','38 MB'],['kg-api','user','52 MB'],['kg-panel','user','18 MB'],
+ ['wyy-panel','user','16 MB'],['bili-panel','user','15 MB'],['music-panel','user','17 MB'],
+ ['sub-stats','system','9 MB'],['docker','system','—'],['ssh','system','—']];
+document.getElementById('svc-rows').innerHTML=SVCS.map(s=>`<tr data-search="${s[0]}">
+ <td><b>${s[0]}</b>.service</td><td class="mut">${s[1]}</td>
+ <td><span class="badge b-ok"><i></i>active</span></td><td class="hide-m num">${s[2]}</td>
+ <td><button class="btn" onclick="confirmOp('重启服务','确定重启 ${s[0]}.service？操作会写入审计日志。','${s[0]} 已重启（原型模拟）')">重启</button></td></tr>`).join('');
+const LOGS={
+ '全部':[['04:05:20','i','level-daily','三家任务完成，全部成功'],
+  ['04:04:47','i','beszel-agent','Starting SSH server addr=127.0.0.1:45876'],
+  ['03:58:11','w','caddy','证书续期检查完成，剩余 61 天'],
+  ['03:41:02','e','kg-hang','上报被拒（版权限制），已跳过并标记避开'],
+  ['03:40:58','i','kg-hang','播放 我喜欢 · 第 12 首'],
+  ['00:00:45','i','level-daily','网易云签到成功，刷歌 150/150'],
+  ['00:00:12','i','level-daily','酷狗概念 VIP 签到成功'],
+  ['00:00:03','i','level-daily','哔哩哔哩观看与分享成功，经验 +15']],
+ '只看错误':[['03:41:02','e','kg-hang','上报被拒（版权限制），已跳过并标记避开']]};
+let logFilter='全部';
+function renderLogs(){
+  document.getElementById('log-chips').innerHTML=Object.keys(LOGS).map(k=>
+   `<button class="chip ${logFilter===k?'on':''}" onclick="logFilter='${k}';renderLogs()">${k}</button>`).join('');
+  document.getElementById('log-box').innerHTML=LOGS[logFilter].map(l=>
+   `<span class="t">${l[0]}</span> <span class="${l[1]}">[${l[2]}]</span> ${l[3]}`).join('\n');
+}
+const TASKS=[
+ ['level-daily','每天 00:00 CST','今天 00:00','成功'],
+ ['金坛天气推送','每天 06:45','今天 06:45','成功'],
+ ['邮件清理','每天 23:00','昨天 23:00','成功'],
+ ['抖音续火花','每天 00:00','今天 00:00','成功']];
+document.getElementById('task-rows').innerHTML=TASKS.map(t=>`<tr data-search="${t[0]}">
+ <td><b>${t[0]}</b></td><td class="mut">${t[1]}</td><td class="hide-m mut">${t[2]}</td>
+ <td><span class="badge b-ok"><i></i>${t[3]}</span></td>
+ <td><button class="btn" onclick="confirmOp('手动触发','确定立即执行 ${t[0]}？与定时执行冲突时将返回 LOCKED。','${t[0]} 已触发（原型模拟）')">立即执行</button></td></tr>`).join('');
+(function(){
+  const pts=(base,amp,seed)=>Array.from({length:48},(_,i)=>
+    `${(i*600/47).toFixed(0)},${(110-base-Math.abs(Math.sin(i/5+seed))*amp-Math.random()*4).toFixed(0)}`).join(' ');
+  document.getElementById('trend').innerHTML=
+   `<polyline points="${pts(18,26,1)}" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+    <polyline points="${pts(46,10,3)}" fill="none" stroke="#60a5fa" stroke-width="2"/>`;
+})();
+let okCb=null;
+function confirmOp(title,body,toast){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=body;
+  document.getElementById('modal-bg').classList.add('on');
+  okCb=()=>{closeModal();showToast(toast)};
+}
+function closeModal(){document.getElementById('modal-bg').classList.remove('on')}
+document.getElementById('modal-ok').onclick=()=>okCb&&okCb();
+document.getElementById('modal-bg').onclick=e=>{if(e.target.id==='modal-bg')closeModal()};
+function showToast(t){const el=document.getElementById('toast');el.textContent=t;
+  el.classList.add('on');setTimeout(()=>el.classList.remove('on'),2600)}
+document.getElementById('search').addEventListener('input',e=>{
+  const q=e.target.value.trim().toLowerCase();
+  document.querySelectorAll('[data-search]').forEach(el=>{
+    el.style.display=!q||el.dataset.search.toLowerCase().includes(q)?'':'none'});
+  if(q&&cur==='overview')go('apps');
+});
+renderNav();renderApps();renderLogs();
+const startPage=new URLSearchParams(location.search).get('page');
+if(startPage&&TITLES[startPage])go(startPage);
+</script>
+</body>
+</html>
