@@ -93,3 +93,10 @@ Restic 仓库状态、备份计划、历史快照、恢复验证记录；目标 
 - 可用性：控制台挂了不影响任何现有服务；只读模式可独立降级。
 - 兼容：ARM64 原生；桌面 Chrome/Edge、手机浏览器。
 - 数据：自身数据可备份、可迁移；不锁定。
+
+## 7. 评审修订补充
+
+- 公网暴露状态按五层证据分开显示（本机监听/防火墙/Docker 映射/OCI 云侧/外部探测），未验证层显示「未知/未验证」，不虚报安全（详见 SECURITY §10）。
+- 文件管理浏览/下载/编辑三档权限分离，敏感文件默认不可读（SECURITY §11）。
+- Docker 只读经受限 API Proxy，Web 后端不直持 Docker Socket（ARCHITECTURE §8）。
+- 未验证能力（Beszel API、systemd D-Bus、SQLite WAL 备份、SSE 恢复）在验证前不作为已实现功能承诺（ARCHITECTURE §10）。

@@ -79,3 +79,24 @@
 ## 7. 部署形态（阶段 4）
 
 `~/control-center/pccc/`：二进制、SQLite、配置（600）。systemd user service `pccc.service` 绑 127.0.0.1:18090（避开现有端口段）；agent 为 system service + unix socket（权限 660，组限定）。回滚：停服务即下线，不影响任何现有服务。
+
+## 8. Docker 权限隔离（评审修订）
+
+Docker Socket 是 root 等价权限：能访问 socket 就能创建挂载宿主机根目录的特权容器，等于 root。因此 pccc-server 永不直接持有不受限制的 Docker Socket。
+
+- P0 只读阶段：经受限 Docker API Proxy 访问。Proxy 以独立用户运行，只放行只读端点白名单（GET /containers/json、/containers/{id}/json、/containers/{id}/stats、/images/json、/networks、/volumes、/version），其余方法与路径一律拒绝；Proxy 与后端之间走 unix socket 并校验调用方 uid。
+- 写操作阶段：不经 Proxy 放宽，而是走 pccc-agent 的动作白名单（见 SECURITY §4），每个动作独立开关、独立审计。
+- Beszel Agent 已只读挂载 Docker Socket 采集容器指标，控制台优先复用其数据，减少自有 Docker 访问面。
+
+## 9. systemd 通道分离（评审修订）
+
+- user 服务：pccc-server 本身以 ubuntu 运行，经 `$XDG_RUNTIME_DIR/bus` 连 ubuntu 的 user D-Bus；依赖 Linger=yes（现已开启）保证无登录会话时 user manager 常驻。user 服务操作不经 root Agent。
+- system 服务：经 pccc-agent（root）走 system D-Bus，只允许目标 unit 白名单内的启停/状态查询。
+- 两条通道代码与权限完全分离，user 通道故障不影响 system 通道，反之亦然。
+
+## 10. 待验证事项（未验证不得写成已实现）
+
+1. Beszel 0.21.2 实际 API：指标、历史趋势、容器信息的端点与鉴权方式，需在阶段 3 用真实实例验证；验证前 Dashboard 趋势图按「可能需自采兜底」设计。
+2. Go systemd D-Bus 库对 user/system 两条通道的实际连接方式与权限行为，阶段 3 原型验证。
+3. SQLite WAL 可靠备份：在线备份 API 或停写快照 + WAL checkpoint 的恢复一致性，阶段 3 验证并写恢复演练。
+4. SSE：会话认证（Cookie）、断线游标恢复、单用户连接数上限、反代超时，阶段 3 验证。
