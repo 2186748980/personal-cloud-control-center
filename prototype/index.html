@@ -19,21 +19,21 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14
 .num{font-variant-numeric:tabular-nums}
 button{font-family:inherit;cursor:pointer}
 .app{display:flex;min-height:100vh}
-.side{width:216px;flex:0 0 216px;background:var(--bg2);border-right:1px solid var(--border);
+.side{width:220px;flex:0 0 220px;background:#202a36;border-right:0;color:#c7d2de;
   padding:16px 12px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
 .logo-mark{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,#134e4a,var(--accent));
   display:grid;place-items:center;font-weight:800;color:#06231f;font-size:15px}
-.logo b{font-size:14px;display:block;line-height:1.25}
-.logo span{font-size:11px;color:var(--muted)}
+.logo b{font-size:14px;color:#fff;display:block;line-height:1.25}
+.logo span{font-size:11px;color:#8496a9}
 .nav-item{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r1);
-  color:var(--muted);border:0;background:none;width:100%;text-align:left;font-size:14px}
-.nav-item:hover{background:var(--surface);color:var(--text)}
-.nav-item.on{background:var(--accent-dim);color:var(--accent);font-weight:600}
+  color:#aebccb;border:0;background:none;width:100%;text-align:left;font-size:14px}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.on{background:var(--accent);color:#fff;font-weight:600}
 .nav-item .dot{margin-left:auto;width:7px;height:7px;border-radius:50%;background:var(--ok)}
-.nav-item .soon{margin-left:auto;font-size:10px;color:var(--faint);border:1px solid var(--border);
+.nav-item .soon{margin-left:auto;font-size:10px;color:#8496a9;border:1px solid rgba(255,255,255,.18);
   padding:1px 6px;border-radius:99px}
-.side-foot{margin-top:auto;padding:10px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.side-foot{margin-top:auto;padding:10px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:#8496a9}
 .main{flex:1;min-width:0;padding:20px 24px 90px;max-width:1280px;margin:0 auto;width:100%}
 .top{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
 .top h1{font-size:20px;font-weight:700}
@@ -220,8 +220,11 @@ const TITLES={overview:'总览',apps:'应用资产',docker:'Docker 管理',syste
  network:'网络管理',files:'文件管理',backup:'备份中心',security:'安全中心',settings:'设置'};
 let cur='overview';
 function renderNav(){
-  document.getElementById('nav').innerHTML=NAV.map(([id,name,,soon])=>
-   `<button class="nav-item ${cur===id?'on':''}" onclick="go('${id}')">${name}${soon?'<span class="soon">规划</span>':'<span class="dot"></span>'}</button>`).join('');
+  const groups=[['概览',['overview']],['资源',['apps','docker','system','network','files']],['运维',['logs','tasks','backup']],['系统',['security','settings']]];
+  document.getElementById('nav').innerHTML=groups.map(([g,ids])=>
+   `<div style="font-size:11px;color:#68798c;padding:14px 10px 6px">${g}</div>`+
+   ids.map(id=>{const[,name,,soon]=NAV.find(n=>n[0]===id);
+   return `<button class="nav-item ${cur===id?'on':''}" onclick="go('${id}')">${name}${soon?'<span class="soon">规划</span>':'<span class="dot"></span>'}</button>`}).join('')).join('');
   const main=NAV.filter(n=>!n[3]);
   document.getElementById('bottom-nav').innerHTML=main.map(([id,name,ic])=>
    `<button class="${cur===id?'on':''}" onclick="go('${id}')"><span class="ic">${ic}</span>${name}</button>`).join('');
