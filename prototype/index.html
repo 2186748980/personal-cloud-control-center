@@ -253,10 +253,8 @@ const APPS=[
  ['sing-box','代理','S','#60a5fa','代理节点','8443 / 8444','容器 · 公网'],
  ['Caddy','基础设施','C','#34d399','反向代理与证书','80 / 443','容器 · host 网络'],
  ['Beszel','监控','B','#2dd4bf','资源监控','beszel.wanfeng2026.dpdns.org','容器 · 127.0.0.1:8090'],
- ['等级加速','面板','级','#f472b6','酷狗 / 网易云 / 哔哩哔哩刷等级','18084','systemd user · 含 kg-api 与三家子面板'],
- ['酷狗等级加速','自动化','酷','#38bdf8','24 小时挂机','—','systemd user'],
- ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system'],
- ['等级加速总控','自动化','总','#fbbf24','三家每日任务 · level-daily','00:00 CST','level-daily.timer']];
+ ['等级加速','面板','级','#f472b6','酷狗 / 网易云 / 哔哩哔哩','18084','面板+挂机+每日总控 · systemd user'],
+ ['订阅服务','代理','订','#a78bfa','自建节点订阅','18081 / 19090','systemd system']];
 function appCard(a){return `<div class="app-card" data-search="${a[0]} ${a[1]} ${a[5]}">
   <div class="app-head"><div class="app-ico" style="background:${a[3]}">${a[2]}</div>
   <div><b>${a[0]}</b><div class="small mut">${a[4]}</div></div>
