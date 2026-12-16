@@ -1,0 +1,37 @@
+# 甲骨文个人云控制中心 —— Caddy 反代示例（仅示例，未部署）
+# - 域名为占位符 control.example.com，换成真实域名前须独立授权并评审 DNS/TLS/访问控制。
+# - 上游为拟用回环地址 127.0.0.1:18090（DESIGN 端口基线），非已部署事实；
+#   不批准 Docker 公网发布或 OCI 直通该端口。
+# - 不开 basic_auth：认证由控制台自身完成（密码 + 强制 TOTP + Secure/HttpOnly/SameSite=Strict Cookie）；
+#   Beszel 同理保持 MFA，不用 basic_auth 削弱。
+# - 部署、监听与 Caddy 变更均需独立授权，阶段3未授权前不执行。
+
+control.example.com {
+	# 访问日志：部署前须验证脱敏——不记录 Cookie、Authorization、令牌路径与敏感查询参数；
+	# 等级加速等带令牌链接不经本后端，目标服务与 Caddy 日志脱敏另行验证。
+	log {
+		output file /var/log/caddy/control-center-access.log {
+			roll_size 10mb
+			roll_keep 3
+		}
+		format json
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		# CSP 上线前按前端实际资源审查后启用（同源脚本/样式、SSE 同源连接），示例先收紧到 self：
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+		# 不暴露后端实现细节
+		-Server
+	}
+
+	# SSE（/api/v1/events/*）需流式转发：Caddy 默认即时 flush，不要加缓冲类中间件；
+	# 认证只走同源 HttpOnly Cookie，URL 不携带令牌。
+	reverse_proxy 127.0.0.1:18090 {
+		flush_interval -1
+	}
+}

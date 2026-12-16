@@ -1,0 +1,56 @@
+# 甲骨文个人云控制中心 —— 本地/拟部署 Compose（P0 只读）
+# 安全口径（DESIGN 1.4 / 6.1 / 8.2）：
+# - 只绑宿主机回环 127.0.0.1:18090，不直接监听公网；18090 为拟用端口，非已部署事实。
+# - 不挂载 docker.sock、不加入 docker 组：Docker 数据经专用受限 Proxy 读取
+#   （Unix socket + 方法/路径/参数白名单 + 字段投影），Proxy/agent 不在本 compose 内，
+#   其安装与授权须独立评审，阶段3未授权前不部署。
+# - 前端不直连 Docker socket / D-Bus / Beszel 管理接口，只访问同源 /api/v1。
+# - 部署、监听、Caddy 变更均需独立授权；本文件不构成部署授权。
+
+services:
+  control-center:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: oracle-personal-cloud-control-center:local
+    container_name: control-center
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 容器内监听全部接口，靠下方 ports 只绑宿主机回环收口
+      LISTEN_ADDR: ":18090"
+      STATIC_DIR: /app/static
+      DATA_DIR: /data
+      # P0 只读：受控操作开关保持关闭，阶段3未授权不得打开
+      OPERATIONS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:18090:18090"
+    volumes:
+      # 仅控制台内部数据（SQLite：状态投影、布局、审计）；不挂宿主机业务目录/敏感文件
+      - cc-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # 资源限制（4核24G 主机上的保守值，可按实测调整）
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:18090/api/v1/bootstrap/status"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
+      retries: 3
+
+volumes:
+  cc-data:

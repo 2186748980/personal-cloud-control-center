@@ -1,0 +1,1684 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="description" content="甲骨文个人云控制中心，7 页精简版只读交互原型。全部数据为演示，不连接服务器。">
+<title>甲骨文个人云控制中心</title>
+<style>
+:root{
+  --canvas:#F6F8FB;
+  --surface:#FFFFFF;
+  --subtle:#F1F5F9;
+  --text:#172033;
+  --secondary:#475569;
+  --muted:#64748B;
+  --border:#CBD5E1;
+  --divider:#E2E8F0;
+  --primary:#1D4ED8;
+  --primary-hover:#1E40AF;
+  --focus:#2563EB;
+  --success:#166534;
+  --success-bg:#F0FDF4;
+  --warning:#92400E;
+  --warning-bg:#FFFBEB;
+  --danger:#B91C1C;
+  --danger-bg:#FEF2F2;
+  --info-bg:#EFF6FF;
+  --radius:.875rem;
+  --shadow:0 12px 32px rgba(15,23,42,.10);
+}
+*{box-sizing:border-box}
+html{height:100%;font-size:100%;-webkit-text-size-adjust:100%}
+body{
+  height:100%;margin:0;overflow:hidden;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:1rem;line-height:1.6;color:var(--text);background:var(--surface);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button,a,input,select,textarea,summary{touch-action:manipulation}
+button,a,summary{-webkit-tap-highlight-color:transparent}
+button,summary{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.65}
+button,a{overflow-wrap:anywhere}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--focus);outline-offset:3px;
+}
+[hidden]{display:none!important}
+h1,h2,h3,h4,p{margin:0}
+h1{font-size:1.75rem;line-height:1.35;font-weight:720;letter-spacing:-.03em}
+h2{font-size:1.125rem;line-height:1.5;font-weight:680}
+h3{font-size:1rem;line-height:1.5;font-weight:650}
+h4{font-size:1rem;line-height:1.5}
+small,.small{font-size:.875rem;line-height:1.6}
+strong{font-weight:650}
+svg.icon{
+  width:1.25rem;height:1.25rem;flex-shrink:0;vertical-align:middle;
+  fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;
+}
+.muted{color:var(--muted)}
+.secondary{color:var(--secondary)}
+.text-primary{color:var(--primary)}
+.text-danger{color:var(--danger)}
+.mono{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere;word-break:normal}
+.num{font-variant-numeric:tabular-nums}
+.grow{flex:1;min-width:0}
+.nowrap{white-space:nowrap}
+.wrap{overflow-wrap:anywhere}
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+.skip-link{
+  position:fixed;left:1rem;top:1rem;z-index:200;transform:translateY(-200%);
+  padding:.75rem 1rem;background:white;border:2px solid var(--primary);border-radius:.5rem;
+}
+.skip-link:focus{transform:translateY(0)}
+.app{display:flex;height:100vh;height:100dvh;overflow:hidden}
+.sidebar{
+  width:15.5rem;flex-shrink:0;display:flex;flex-direction:column;min-height:0;
+  background:var(--surface);border-right:1px solid var(--divider);z-index:40;
+}
+.brand{display:flex;align-items:flex-start;gap:.75rem;padding:1.5rem 1.125rem 1.25rem}
+.brand-icon{
+  width:2.75rem;height:2.75rem;flex-shrink:0;display:grid;place-items:center;
+  background:var(--primary);color:white;border-radius:.75rem;
+}
+.brand-icon .icon{width:1.5rem;height:1.5rem}
+.brand-copy{min-width:0}
+.brand strong{display:block;font-size:1rem;line-height:1.5;overflow-wrap:anywhere}
+.brand small{display:block;margin-top:.25rem;color:var(--muted)}
+.sidebar-label{font-size:.8125rem;font-weight:600;letter-spacing:.04em;color:var(--muted);padding:.25rem 1.5rem .625rem}
+.nav{flex:1;min-height:0;overflow-y:auto;padding:0 .75rem .75rem;overscroll-behavior:contain}
+.nav button{
+  position:relative;display:flex;align-items:center;gap:.875rem;width:100%;min-height:3rem;
+  margin:.25rem 0;padding:.6875rem .875rem;border:0;border-radius:.625rem;
+  background:transparent;color:var(--secondary);text-align:left;
+}
+.nav button:hover{background:var(--subtle)}
+.nav button.active{background:var(--info-bg);color:var(--primary);font-weight:650}
+.nav button.active:before{
+  content:"";position:absolute;left:0;top:25%;width:3px;height:50%;border-radius:3px;background:var(--primary);
+}
+.nav-count{margin-left:auto;font-size:.8125rem;padding:.0625rem .375rem;border-radius:.375rem;background:var(--subtle)}
+.sidebar-bottom{padding:1rem;border-top:1px solid var(--divider)}
+.server-mini{display:flex;gap:.625rem;align-items:flex-start;padding:.875rem .75rem;border-radius:.625rem;background:var(--canvas)}
+.server-mini>.icon{margin-top:.2rem;color:var(--primary)}
+.sidebar-bottom>p{margin-top:.75rem}
+.workspace{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;background:var(--surface)}
+.topbar{
+  position:relative;flex-shrink:0;display:flex;align-items:center;gap:.75rem;
+  min-height:4.75rem;padding:1rem 1.75rem;border-bottom:1px solid var(--divider);background:white;z-index:20;
+}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:1rem;min-width:0}
+.health{font-size:.875rem}
+.avatar{
+  display:grid;place-items:center;width:2.75rem;min-height:2.75rem;flex-shrink:0;
+  padding:0;border:1px solid var(--border);border-radius:50%;background:var(--subtle);font-weight:700;color:var(--secondary);
+}
+.avatar:hover{border-color:var(--primary);color:var(--primary)}
+.mobile-button{display:none!important}
+.user-menu{
+  position:absolute;right:1.75rem;top:calc(100% - .5rem);width:min(20rem,calc(100vw - 2rem));
+  padding:.75rem;border:1px solid var(--divider);border-radius:.875rem;background:white;box-shadow:var(--shadow);z-index:25;
+}
+.user-menu-head{padding:.5rem .5rem .75rem;border-bottom:1px solid var(--divider);margin-bottom:.375rem}
+.user-menu-head p{margin-top:.25rem}
+.user-menu button{
+  display:flex;gap:.625rem;align-items:center;width:100%;min-height:2.75rem;text-align:left;
+  padding:.625rem .5rem;border:0;border-radius:.5rem;background:white;color:var(--secondary);
+}
+.user-menu button:hover{background:var(--subtle)}
+main{
+  flex:1;min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+  scrollbar-gutter:stable;padding:1.75rem;
+}
+.page{max-width:92rem;margin:0 auto}
+.edition-note{
+  display:flex;align-items:flex-start;gap:.625rem;margin-bottom:1.5rem;
+  color:var(--muted);font-size:.875rem;line-height:1.7;
+}
+.edition-note>.icon{width:1rem;height:1rem;margin-top:.25rem}
+.page-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.page-head p{color:var(--secondary);font-size:.9375rem;margin-top:.5rem;max-width:54rem}
+.eyebrow{font-size:.8125rem;color:var(--muted);font-weight:600;letter-spacing:.04em;margin-bottom:.375rem}
+.actions{display:flex;align-items:center;gap:.625rem;flex-wrap:wrap;min-width:0}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;
+  padding:.5625rem .875rem;border:1px solid var(--border);border-radius:.625rem;
+  background:white;font-weight:550;line-height:1.5;text-align:center;text-decoration:none;max-width:100%;
+}
+.btn:hover{background:var(--subtle);text-decoration:none}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:white}
+.btn.primary:hover{background:var(--primary-hover)}
+.btn.text{border-color:transparent;background:transparent;color:var(--primary)}
+.btn.compact{font-size:.875rem}
+.icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;min-width:2.75rem;min-height:2.75rem;
+  padding:.5rem;border:1px solid var(--border);border-radius:.625rem;background:white;flex-shrink:0;
+}
+.icon-btn:hover{background:var(--subtle)}
+.link{
+  display:inline-flex;align-items:center;gap:.375rem;min-height:2.75rem;max-width:100%;
+  padding:.5rem 0;border:0;background:transparent;color:var(--primary);font-size:.9375rem;
+  font-weight:550;line-height:1.5;text-align:left;text-decoration:none;
+}
+.link:hover{text-decoration:underline}
+.link .icon{width:1rem;height:1rem}
+.badge{
+  display:inline-flex;align-items:center;gap:.375rem;max-width:100%;
+  padding:.25rem .5rem;border-radius:.375rem;font-size:.8125rem;line-height:1.5;font-weight:550;vertical-align:middle;
+}
+.badge .icon{width:1rem;height:1rem}
+.badge.success{background:var(--success-bg);color:var(--success)}
+.badge.warning{background:var(--warning-bg);color:var(--warning)}
+.badge.danger{background:var(--danger-bg);color:var(--danger)}
+.badge.info{background:var(--info-bg);color:var(--primary)}
+.badge.unknown,.badge.neutral{background:var(--subtle);color:var(--secondary)}
+.chip{display:inline-flex;gap:.375rem;align-items:center;padding:.1875rem .5rem;border:1px solid var(--divider);border-radius:.375rem;font-size:.8125rem;color:var(--secondary)}
+.notice{
+  display:flex;gap:.75rem;align-items:flex-start;padding:1rem 1.125rem;margin-bottom:1rem;
+  border:1px solid #F0D5A6;border-radius:.75rem;background:var(--warning-bg);color:var(--warning);
+}
+.notice>.icon{margin-top:.2rem}
+.notice-body{flex:1;min-width:0}
+.notice p{margin-top:.25rem;font-size:.9375rem;overflow-wrap:anywhere}
+.notice.info{background:var(--info-bg);border-color:#BFDBFE;color:var(--primary)}
+.notice.neutral{background:var(--canvas);border-color:var(--divider);color:var(--secondary)}
+.notice.danger{background:var(--danger-bg);border-color:#FECACA;color:var(--danger)}
+.notice:last-child{margin-bottom:0}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:1.125rem}
+.span-12{grid-column:span 12}
+.span-8{grid-column:span 8}
+.span-7{grid-column:span 7}
+.span-6{grid-column:span 6}
+.span-5{grid-column:span 5}
+.span-4{grid-column:span 4}
+.span-3{grid-column:span 3}
+.card{min-width:0;padding:1.25rem;background:white;border:1px solid var(--divider);border-radius:var(--radius)}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.card-head h2{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.card-head h2>.icon{color:var(--secondary)}
+.card-head p{font-size:.875rem;color:var(--muted);margin-top:.25rem}
+.card-body{min-width:0}
+.card-foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;border-top:1px solid var(--divider);margin-top:1rem;padding-top:.875rem}
+.card-foot p{font-size:.875rem;color:var(--secondary)}
+.section-gap{margin-top:1.125rem}
+.stack{display:flex;flex-direction:column;gap:1rem;min-width:0}
+.row-top{display:flex;align-items:center;justify-content:space-between;gap:.625rem;flex-wrap:wrap}
+.service-name{display:flex;align-items:center;gap:.625rem;min-width:0}
+.service-name>div{min-width:0}
+.app-mark{
+  display:grid;place-items:center;flex-shrink:0;width:2.75rem;height:2.75rem;
+  border-radius:.75rem;background:var(--info-bg);color:var(--primary);
+}
+.app-mark>.icon{width:1.375rem;height:1.375rem}
+.app-mark.green{background:var(--success-bg);color:var(--success)}
+.app-mark.orange{background:var(--warning-bg);color:var(--warning)}
+.app-mark.pink{background:#FDF2F8;color:#9D174D}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.25rem}
+.metric{min-width:0}
+.metric+.metric{border-left:1px solid var(--divider);padding-left:1.25rem}
+.metric-label{display:flex;gap:.5rem;align-items:center;color:var(--secondary);font-size:.875rem;margin-bottom:.75rem}
+.value{font-size:1.875rem;line-height:1.3;letter-spacing:-.035em;font-weight:680;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.value small{font-size:.9375rem;font-weight:450;letter-spacing:0;color:var(--secondary)}
+.metric p{font-size:.875rem;color:var(--muted);margin-top:.625rem}
+.progress{height:.5rem;margin-top:.75rem;background:var(--subtle);border-radius:.25rem;overflow:hidden}
+.progress>span{display:block;height:100%;border-radius:inherit;background:var(--primary)}
+.progress.green>span{background:#15803D}
+.progress.amber>span{background:#B45309}
+.progress.red>span{background:var(--danger)}
+.inline-facts{display:flex;gap:.625rem 1.5rem;flex-wrap:wrap;border-top:1px solid var(--divider);padding-top:1rem;margin-top:1.25rem;font-size:.875rem;color:var(--secondary)}
+.inline-facts strong{color:var(--text)}
+.legend{display:flex;align-items:center;gap:.75rem 1.125rem;flex-wrap:wrap;font-size:.875rem;color:var(--secondary)}
+.legend span{display:inline-flex;align-items:center;gap:.5rem}
+.legend i{display:block;width:1.125rem;height:3px;background:var(--primary);border-radius:2px}
+.legend i.teal{background:transparent;height:0;border-top:2px dashed #0F766E;border-radius:0}
+.chart-wrap{padding-top:.75rem;min-width:0}
+.chart{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:14px system-ui,sans-serif;fill:var(--muted)}
+.chart-summary{display:flex;justify-content:space-between;gap:.625rem;flex-wrap:wrap;border-top:1px solid var(--divider);padding-top:1rem;margin-top:.75rem;font-size:.875rem;color:var(--secondary)}
+.sparkline{display:block;width:100%;height:1rem;margin-top:.75rem}
+.segment{display:flex;flex-wrap:wrap;gap:.25rem;padding:.25rem;border-radius:.625rem;background:var(--subtle)}
+.segment button{
+  min-height:2.75rem;padding:.375rem .75rem;border:1px solid transparent;
+  border-radius:.4375rem;background:transparent;font-size:.875rem;
+}
+.segment button.active,.segment button[aria-pressed=true]{background:white;border-color:var(--border);color:var(--primary);font-weight:600}
+.level-row+.level-row{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--divider)}
+.level-meta{display:flex;align-items:baseline;justify-content:space-between;gap:.625rem;flex-wrap:wrap;margin-top:.625rem;font-size:.875rem;color:var(--secondary)}
+.level-status{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin-top:.25rem}
+.level-status p{font-size:.875rem;color:var(--muted)}
+.level-status .link{font-size:.875rem}
+.app-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.app-tile{min-width:0;border:1px solid var(--divider);border-radius:.75rem;padding:1rem}
+.app-tile p{font-size:.875rem;color:var(--secondary);margin:.625rem 0}
+.app-tile .foot{display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.app-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.125rem}
+.app-card{display:flex;flex-direction:column;min-width:0}
+.app-card .app-description{font-size:.9375rem;color:var(--secondary);margin:.875rem 0}
+.app-card .detail-list{margin-bottom:.5rem}
+.app-card .card-foot{margin-top:auto}
+.list-row{display:flex;align-items:flex-start;gap:.75rem;padding:.9375rem 0;border-bottom:1px solid var(--divider)}
+.list-row:first-child{padding-top:0}
+.list-row:last-child{padding-bottom:0;border:0}
+.list-row>.icon{margin-top:.25rem;color:var(--muted)}
+.list-row p{font-size:.875rem;color:var(--secondary);margin-top:.25rem}
+.list-row .grow>strong{display:block;overflow-wrap:anywhere}
+.list-row .badge{flex-shrink:0}
+.task-title{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.task-title .link{min-height:0;padding:0;font-size:1rem}
+.stats-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-bottom:1.125rem}
+.stat{min-width:0;padding:1.125rem 1.25rem;border:1px solid var(--divider);border-radius:var(--radius);background:white}
+.stat p{color:var(--secondary);font-size:.875rem;margin-bottom:.5rem}
+.stat strong{font-size:1.75rem;font-weight:680;line-height:1.3;letter-spacing:-.025em;overflow-wrap:anywhere}
+.stat strong small{font-size:.875rem;font-weight:450;letter-spacing:0;color:var(--muted)}
+.stat .stat-text{font-size:1.125rem;letter-spacing:0}
+.table-card{padding:0;overflow:hidden}
+.table-card>.card-head{padding:1.25rem;margin-bottom:0}
+.table-wrap{max-width:100%;overflow:auto;overscroll-behavior-x:contain}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:.9375rem}
+th{background:var(--canvas);color:var(--secondary);font-weight:600;font-size:.8125rem}
+th,td{padding:.9375rem 1rem;border-bottom:1px solid var(--divider);vertical-align:top}
+th:first-child,td:first-child{padding-left:1.25rem}
+th:last-child,td:last-child{padding-right:1.25rem}
+tr:last-child td{border-bottom:0}
+td{overflow-wrap:anywhere}
+td small{display:block;font-size:.8125rem;color:var(--muted);margin-top:.25rem}
+td .badge{font-size:.8125rem}
+td .link{min-height:2.25rem;padding:.25rem 0}
+td .mono{font-size:.875rem}
+.table-footer{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;padding:1rem 1.25rem;border-top:1px solid var(--divider);color:var(--secondary);font-size:.875rem}
+.evidence-table{min-width:66rem}
+.evidence-table td{min-width:9rem}
+.evidence-table td:first-child{min-width:10rem}
+.detail-list{margin:0}
+.detail-list>div{display:flex;align-items:baseline;justify-content:space-between;gap:.625rem 1.25rem;flex-wrap:wrap;padding:.75rem 0;border-bottom:1px solid var(--divider)}
+.detail-list>div:last-child{border-bottom:0}
+.detail-list dt{color:var(--secondary);font-size:.9375rem}
+.detail-list dd{margin:0;max-width:100%;overflow-wrap:anywhere;text-align:right;font-size:.9375rem}
+.detail-list.compact>div{padding:.5rem 0}
+.detail-panel{margin-top:1.125rem;scroll-margin-top:1rem}
+.detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:.75rem;flex-wrap:wrap}
+.detail-header p{margin-top:.25rem;color:var(--secondary);font-size:.875rem}
+.tabs{
+  display:flex;align-items:stretch;gap:1.25rem;flex-wrap:wrap;
+  margin:1rem 0 1.125rem;border-bottom:1px solid var(--divider);
+}
+.tabs button{
+  position:relative;min-height:2.875rem;padding:.625rem .125rem;
+  border:0;background:transparent;color:var(--secondary);font-size:.9375rem;
+}
+.tabs button.active,.tabs button[aria-selected=true]{font-weight:650;color:var(--primary)}
+.tabs button.active:after,.tabs button[aria-selected=true]:after{
+  content:"";position:absolute;bottom:-1px;left:0;right:0;height:3px;border-radius:2px;background:var(--primary);
+}
+.tab-panel{min-width:0}
+.tab-panel>p{font-size:.9375rem;color:var(--secondary)}
+.log-list{border:1px solid var(--divider);border-radius:.625rem;background:#FAFBFD;overflow:hidden}
+.log-row{
+  display:grid;grid-template-columns:5.25rem 4.5rem minmax(0,1fr);gap:.75rem;
+  padding:.875rem 1rem;border-bottom:1px solid var(--divider);font-size:.875rem;line-height:1.7;
+}
+.log-row:last-child{border-bottom:0}
+.log-row time{color:var(--muted);font-variant-numeric:tabular-nums}
+.log-row .badge{align-self:start;justify-self:start}
+.log-row .message{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;overflow-wrap:anywhere}
+.log-row.warn{background:var(--warning-bg)}
+.log-row.error{background:var(--danger-bg)}
+.code-block{
+  margin:0;padding:1rem;border:1px solid var(--divider);border-radius:.625rem;background:var(--canvas);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.875rem;line-height:1.75;
+  white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;
+}
+.projection{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 2rem}
+.projection .detail-list dd{text-align:left}
+details.disclosure{border:1px solid var(--divider);border-radius:.75rem;background:white}
+details.disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:.75rem;min-height:3.25rem;padding:1rem 1.125rem;font-weight:600;list-style:none}
+details.disclosure>summary::-webkit-details-marker{display:none}
+details.disclosure>summary .icon{transition:transform 150ms}
+details.disclosure[open]>summary .icon{transform:rotate(180deg)}
+.disclosure-body{padding:0 1.125rem 1.125rem}
+.disclosure-body p+p{margin-top:.625rem}
+.editor-panel{padding:1rem 1.125rem;margin-bottom:1.125rem;border:1px solid #BFDBFE;border-radius:.75rem;background:var(--info-bg)}
+.editor-panel p{margin:.5rem 0 .875rem;font-size:.875rem;color:var(--secondary)}
+.editor-panel .empty{padding:1rem}
+.editing .module{border:1px dashed var(--primary)}
+.edit-tools{display:flex;align-items:center;gap:.375rem;flex-wrap:wrap;margin-bottom:1rem;padding:.5rem .625rem;border-radius:.5rem;background:var(--info-bg)}
+.edit-tools>span{margin-right:auto;color:var(--primary);font-size:.875rem;font-weight:600}
+.edit-tools .btn{font-size:.875rem}
+.anomaly-region{border-left:4px solid var(--danger);margin-bottom:1.125rem}
+.anomaly-region .card-head{margin-bottom:.75rem}
+.anomaly-region .card-head h2{color:var(--danger)}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:1.125rem}
+.filter-group{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.field{display:block;margin:1rem 0}
+.field>span,.field>label{display:block;margin-bottom:.375rem;font-weight:550}
+.field small{display:block;color:var(--muted);margin-top:.375rem}
+.input{
+  display:block;width:100%;min-width:0;min-height:2.875rem;padding:.625rem .75rem;
+  border:1px solid var(--border);border-radius:.625rem;background:white;
+}
+textarea.input{min-height:6rem;resize:vertical}
+select.input{width:auto;max-width:100%}
+input[type=checkbox],input[type=radio]{width:1.125rem;height:1.125rem;accent-color:var(--primary);flex-shrink:0}
+.check-row{display:flex;align-items:flex-start;gap:.625rem;min-height:2.75rem;padding:.5rem 0}
+.check-row input{margin-top:.25rem}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1rem 0;border-bottom:1px solid var(--divider)}
+.switch-row:last-child{border-bottom:0}
+.switch-row p{font-size:.875rem;color:var(--secondary);margin-top:.25rem}
+.switch{position:relative;flex-shrink:0;width:3.25rem;min-height:2.75rem;padding:0;border:0;background:transparent}
+.switch:before{content:"";display:block;width:3rem;height:1.75rem;border-radius:1rem;background:var(--secondary)}
+.switch:after{content:"";position:absolute;left:.25rem;top:50%;width:1.25rem;height:1.25rem;margin-top:-.625rem;background:white;border-radius:50%;transition:left 120ms}
+.switch[aria-checked=true]:before{background:var(--primary)}
+.switch[aria-checked=true]:after{left:1.5rem}
+.timeline{list-style:none;padding:0;margin:0}
+.timeline li{position:relative;padding:0 0 1.25rem 2rem}
+.timeline li:before{content:"";position:absolute;left:.375rem;top:.5rem;bottom:-.5rem;width:1px;background:var(--divider)}
+.timeline li:after{content:"";position:absolute;left:.125rem;top:.4rem;width:.5625rem;height:.5625rem;border:2px solid var(--primary);border-radius:50%;background:white}
+.timeline li:last-child{padding-bottom:0}
+.timeline li:last-child:before{display:none}
+.timeline p{font-size:.875rem;color:var(--secondary);margin-top:.25rem}
+.audit-item{display:flex;gap:.75rem;padding:1rem 0;border-bottom:1px solid var(--divider)}
+.audit-item:first-child{padding-top:0}
+.audit-item:last-child{border-bottom:0;padding-bottom:0}
+.audit-symbol{display:grid;place-items:center;flex-shrink:0;width:2rem;height:2rem;border-radius:.5rem;background:var(--subtle);color:var(--secondary)}
+.audit-item p{margin-top:.25rem;color:var(--secondary);font-size:.875rem}
+.policy-list{padding-left:1.25rem;margin:.75rem 0 0}
+.policy-list li{padding:.25rem 0;color:var(--secondary);font-size:.9375rem}
+.phase-row{display:grid;grid-template-columns:5rem minmax(0,1fr) auto;align-items:start;gap:.75rem;padding:1rem 0;border-bottom:1px solid var(--divider)}
+.phase-row:last-child{border-bottom:0}
+.phase-row p{font-size:.875rem;color:var(--secondary)}
+.empty{text-align:center;padding:2rem 1rem;color:var(--secondary)}
+.empty>.icon{width:2rem;height:2rem;margin-bottom:.75rem;color:var(--muted)}
+.empty p{margin-top:.375rem;font-size:.9375rem}
+.footnote{display:flex;align-items:flex-start;justify-content:space-between;gap:.625rem 1rem;flex-wrap:wrap;margin-top:1.5rem;padding:.25rem 0 .5rem;color:var(--muted);font-size:.8125rem}
+.footnote>span{display:flex;align-items:center;gap:.375rem}
+.footnote .icon{width:1rem;height:1rem}
+.drawer-mask{display:none;position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:35}
+.modal-overlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:rgba(15,23,42,.4);z-index:100}
+.modal{display:flex;flex-direction:column;width:100%;max-width:42rem;max-height:calc(100dvh - 3rem);background:white;border-radius:1rem;box-shadow:var(--shadow);min-width:0}
+.modal.wide{max-width:58rem}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.25rem;border-bottom:1px solid var(--divider)}
+.modal-head h2{font-size:1.25rem;overflow-wrap:anywhere}
+.modal-body{min-height:0;overflow:auto;padding:1.25rem;overscroll-behavior:contain}
+.modal-body p+p{margin-top:.75rem}
+.modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:.75rem;flex-wrap:wrap;padding:1rem 1.25rem;border-top:1px solid var(--divider)}
+.toasts{position:fixed;top:5.5rem;right:1.5rem;z-index:120;display:flex;flex-direction:column;gap:.75rem;max-width:min(28rem,calc(100vw - 2rem));pointer-events:none}
+.toast{display:flex;align-items:flex-start;gap:.75rem;padding:.75rem 1rem;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:.75rem;background:white;box-shadow:var(--shadow);pointer-events:auto}
+.toast>.icon{margin-top:.5rem;color:var(--primary)}
+.toast>span{flex:1;min-width:0;padding:.375rem 0;overflow-wrap:anywhere;font-size:.9375rem}
+.toast .icon-btn{border:0}
+@media(min-width:1600px){
+  .sidebar{width:16rem}
+  main{padding:2rem}
+}
+@media(max-width:1200px){
+  .sidebar{width:14rem}
+  .brand{padding:1.25rem 1rem}
+  .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .metric:nth-child(3){border-left:0;padding-left:0}
+  .metric:nth-child(n+3){padding-top:1rem;border-top:1px solid var(--divider)}
+  .span-8,.span-7,.span-5{grid-column:span 6}
+  .span-4,.span-3{grid-column:span 6}
+  .app-list{grid-template-columns:1fr}
+  .app-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  main{padding:1.5rem}
+}
+@media(max-width:1000px){
+  .span-8,.span-7,.span-5,.span-4{grid-column:span 12}
+  .stats-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .projection{grid-template-columns:1fr}
+  .app-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:768px){
+  .sidebar{
+    position:fixed;inset:0 auto 0 0;width:min(15.5rem,72vw);
+    height:100vh;height:100dvh;transform:translateX(-100%);visibility:hidden;
+    transition:transform 180ms ease,visibility 180ms;
+  }
+  .sidebar.open{transform:translateX(0);visibility:visible}
+  .drawer-mask.open{display:block}
+  .mobile-button{display:inline-flex!important}
+  .brand{padding:1rem;align-items:flex-start}
+  .brand-copy{flex:1}
+  .brand strong{max-width:10rem}
+  .drawer-close{margin-left:auto}
+  .topbar{min-height:4.5rem;padding:.75rem 1rem;gap:.625rem}
+  .top-right{gap:.625rem}
+  .health{font-size:.8125rem}
+  .user-menu{right:1rem}
+  main{padding:1rem;scrollbar-gutter:auto}
+  h1{font-size:1.625rem}
+  .edition-note{margin-bottom:1.25rem}
+  .page-head{margin-bottom:1.125rem}
+  .page-head p{font-size:.9375rem}
+  .grid{gap:.875rem}
+  .span-8,.span-7,.span-6,.span-5,.span-4,.span-3{grid-column:span 12}
+  .card{padding:1rem}
+  .card-head{gap:.625rem;margin-bottom:1rem}
+  .metrics{gap:1rem}
+  .metric+.metric{padding-left:1rem}
+  .metric:nth-child(3){padding-left:0}
+  .value{font-size:1.75rem}
+  .inline-facts{gap:.5rem 1rem}
+  .app-list,.app-grid{grid-template-columns:1fr}
+  .app-tile .row-top{align-items:flex-start}
+  .stats-strip{gap:.75rem}
+  .stat{padding:1rem}
+  .stat strong{font-size:1.625rem}
+  .table-card{padding:0}
+  .table-card>.card-head{padding:1rem}
+  .responsive-table thead{display:none}
+  .responsive-table,.responsive-table tbody,.responsive-table tr,.responsive-table td{display:block}
+  .responsive-table tr{padding:.625rem 1rem;border-bottom:1px solid var(--divider)}
+  .responsive-table tr:last-child{border-bottom:0}
+  .responsive-table td{
+    display:grid;grid-template-columns:minmax(4.5rem,28%) minmax(0,1fr);gap:.625rem;
+    padding:.5rem 0;border:0;align-items:start;min-width:0;
+  }
+  .responsive-table td:before{content:attr(data-label);font-size:.8125rem;color:var(--muted);padding-top:.125rem}
+  .responsive-table td>small{grid-column:2}
+  .responsive-table td>.badge,.responsive-table td>.btn,.responsive-table td>.link{justify-self:start}
+  .responsive-table td>.link{min-height:2.5rem}
+  .evidence-table{min-width:66rem}
+  .table-footer{padding:1rem}
+  .detail-list>div{gap:.375rem .75rem}
+  .detail-list dd{text-align:left}
+  .notice{padding:1rem;flex-wrap:wrap}
+  .notice-body{flex-basis:calc(100% - 2rem)}
+  .notice>.actions{width:100%}
+  .list-row{gap:.625rem}
+  .list-row .badge{flex-shrink:1}
+  .log-row{grid-template-columns:auto auto;gap:.375rem .75rem;padding:.875rem}
+  .log-row .message{grid-column:1/-1}
+  .phase-row{grid-template-columns:4rem minmax(0,1fr)}
+  .phase-row>.badge{grid-column:2;justify-self:start}
+  .modal-overlay{padding:0}
+  .modal,.modal.wide{max-width:none;max-height:none;height:100vh;height:100dvh;border-radius:0}
+  .modal-head,.modal-body{padding:1rem}
+  .modal-body{flex:1}
+  .modal-foot{padding:1rem;padding-bottom:max(1rem,env(safe-area-inset-bottom))}
+  .toasts{top:5.25rem;right:1rem;left:1rem;max-width:none}
+  .footnote{margin-top:1.25rem}
+}
+@media(max-width:380px){
+  main{padding:.75rem}
+  .topbar{padding:.75rem}
+  .health{max-width:12rem}
+  .metrics{grid-template-columns:1fr}
+  .metric+.metric{border-left:0;border-top:1px solid var(--divider);padding:1rem 0 0}
+  .stats-strip{grid-template-columns:1fr}
+  .responsive-table td{grid-template-columns:4.5rem minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*:before,*:after{transition:none!important;scroll-behavior:auto!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到内容</a>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar" aria-label="主导航">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M7 18H6a4 4 0 0 1-.7-7.9 7 7 0 0 1 13.4-.6A4.3 4.3 0 0 1 18 18H7Z"/><path d="M9 14h6m-6 3h6"/></svg>
+      </div>
+      <div class="brand-copy">
+        <strong>甲骨文个人云控制中心</strong>
+        <small>7 页精简版 · P0 只读</small>
+      </div>
+      <button class="icon-btn mobile-button drawer-close" id="drawerClose" type="button" aria-label="关闭导航">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="sidebar-label">个人工作空间</div>
+    <nav class="nav" id="nav" aria-label="页面导航">
+      <button type="button" class="active" data-page="overview" aria-current="page">总览</button>
+      <button type="button" data-page="apps">应用</button>
+      <button type="button" data-page="docker">Docker</button>
+      <button type="button" data-page="system">系统</button>
+      <button type="button" data-page="network">网络与安全</button>
+      <button type="button" data-page="tasks">任务</button>
+      <button type="button" data-page="settings">设置</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="server-mini">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M16 6.5h2M16 17.5h2"/></svg>
+        <div><strong class="small">OCI · 新加坡 A1</strong><p class="small muted">4 vCPU / 24 GB · ARM64</p></div>
+      </div>
+      <p class="small muted">当前仅为本地交互原型<br>阶段 3 未授权 · 不连接服务器</p>
+    </div>
+  </aside>
+
+  <div class="workspace" id="workspace">
+    <header class="topbar" aria-label="状态与用户">
+      <button class="icon-btn mobile-button" id="drawerOpen" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="sidebar">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="top-right">
+        <span class="badge success health" id="healthBadge">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
+          服务运行正常 · 演示
+        </span>
+        <button class="avatar" id="userMenu" type="button" aria-label="管理员用户菜单" aria-expanded="false" aria-controls="userMenuPanel">管</button>
+      </div>
+      <div class="user-menu" id="userMenuPanel" hidden>
+        <div class="user-menu-head">
+          <strong>管理员 · 演示身份</strong>
+          <p class="small muted">无真实认证、无服务端会话</p>
+        </div>
+        <button type="button" data-action="user-info">查看身份与权限边界</button>
+        <button type="button" data-page="settings">控制台内部设置</button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" aria-label="页面内容">
+      <div class="page">
+        <p class="edition-note">本版为 7 页精简原型：总览、应用、Docker、系统、网络与安全、任务、设置。全部数据为假数据。</p>
+        <noscript><div class="notice neutral"><p>请启用 JavaScript 以切换原型页面；本文件不连接任何服务器。</p></div></noscript>
+      </div>
+    </main>
+  </div>
+</div>
+
+<div class="drawer-mask" id="drawerMask" aria-hidden="true"></div>
+<div class="toasts" id="toasts" aria-live="polite" aria-relevant="additions"></div>
+
+<div class="modal-overlay" id="modalOverlay" hidden>
+  <section class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle">详情</h2>
+      <button class="icon-btn" id="modalClose" type="button" aria-label="关闭详情">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </section>
+</div>
+
+<script>
+'use strict';
+
+const $=s=>document.querySelector(s);
+let currentPage='overview';
+
+function icon(name){
+  const paths={
+    cloud:'<path d="M7 18H6a4 4 0 0 1-.7-7.9 7 7 0 0 1 13.4-.6A4.3 4.3 0 0 1 18 18H7Z"/><path d="M9 14h6m-6 3h6"/>',
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    app:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/>',
+    box:'<path d="m12 2 9 5v10l-9 5-9-5V7l9-5Z"/><path d="m3 7 9 5 9-5M12 12v10M7.5 4.5l9 5"/>',
+    server:'<rect x="3" y="3" width="18" height="7" rx="2"/><rect x="3" y="14" width="18" height="7" rx="2"/><path d="M7 6.5h.01M7 17.5h.01M16 6.5h2M16 17.5h2"/>',
+    shield:'<path d="m12 2 8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5l8-3Z"/><path d="m8 12 3 3 5-6"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    gear:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="white"/><circle cx="15" cy="17" r="3" fill="white"/>',
+    menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+    close:'<path d="m6 6 12 12M6 18 18 6"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+    warn:'<path d="m10.3 3.9-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.7-3.1l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>',
+    error:'<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m-6 0 6-6"/>',
+    info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 4h.01"/>',
+    lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4m-4 5v2"/>',
+    eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>',
+    external:'<path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>',
+    edit:'<path d="m16 3 5 5L8 21H3v-5L16 3Zm-2 2 5 5"/>',
+    up:'<path d="m6 14 6-6 6 6"/>',
+    down:'<path d="m6 10 6 6 6-6"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',
+    cpu:'<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
+    memory:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10v4m4-4v4m4-4v4m4-4v4M6 18v3m4-3v3m4-3v3m4-3v3"/>',
+    disk:'<path d="m6 3-4 12v4a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-4L18 3H6Z"/><path d="M2 15h20m-5 3h1"/>',
+    network:'<rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v6M5 17v-4h14v4"/>',
+    activity:'<path d="M2 12h4l3-8 5 16 3-8h5"/>',
+    log:'<path d="M14 2H5a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V9l-7-7Z"/><path d="M14 2v7h7M7 13h10M7 17h7"/>',
+    music:'<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="3"/><ellipse cx="18" cy="16" rx="3" ry="3"/>',
+    video:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="m8 2 4 3 4-3M8 11v3m8-3v3m-6 3h4"/>',
+    key:'<circle cx="8" cy="8" r="5"/><path d="m11.5 11.5 9 9m-3-3 3-3m-6 0 3-3"/>',
+    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a18 18 0 0 1 0 18 18 18 0 0 1 0-18Z"/>',
+    user:'<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+    calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 11h18M7 15h3m4 0h3"/>',
+    refresh:'<path d="M20 7a9 9 0 1 0 1 9M20 3v5h-5"/>',
+    stop:'<rect x="5" y="5" width="14" height="14" rx="2"/>'
+  };
+  return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths[name]||paths.info}</svg>`;
+}
+
+const navItems=[['overview','总览','grid'],['apps','应用','app'],['docker','Docker','box'],['system','系统','server'],['network','网络与安全','shield'],['tasks','任务','clock'],['settings','设置','gear']];
+
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SNAPSHOT='2026-05-18 09:42';
+const TIMEZONE='Asia/Singapore · UTC+8';
+const STORAGE_KEYS={layout:'oci-cloud-layout-v3',token:'oci-cloud-level-token'};
+let editing=false;
+let chartRange='24h';
+let selectedContainer='beszel';
+let dockerDetailTab='summary';
+let selectedApp='beszel';
+let appDetailTab='summary';
+let systemDetailTab='summary';
+let taskDetailTab='summary';
+let modalReturn=null;
+
+/* 仅新增异常可进入总览；长期已知风险由网络与安全页承载。 */
+const newAnomalies=[];
+const defaultLayout=['metrics','trend','level','apps','tasks'];
+const moduleNames={metrics:'服务器指标',trend:'资源趋势',level:'等级加速',apps:'应用快捷入口',tasks:'近期任务'};
+const moduleSpans={metrics:12,trend:7,level:5,apps:7,tasks:5};
+let layout=[...defaultLayout];
+let hiddenModules=[];
+try{
+  const saved=JSON.parse(localStorage.getItem(STORAGE_KEYS.layout)||'null');
+  if(saved&&Array.isArray(saved.order)&&saved.order.length===defaultLayout.length&&new Set(saved.order).size===defaultLayout.length&&defaultLayout.every(k=>saved.order.includes(k))){
+    layout=[...saved.order];
+    hiddenModules=Array.isArray(saved.hidden)?[...new Set(saved.hidden.filter(k=>defaultLayout.includes(k)))]:[];
+  }
+}catch(e){}
+
+/* Docker、系统和网络与安全共用端口基线，不以监听推断公网可达。 */
+const portBaseline=[
+  {id:'ssh',service:'SSH',protocol:'TCP',port:'22',listen:'0.0.0.0:22',scope:'宿主监听（示例）',expected:'仅管理来源 IP；待核对 OCI',exposure:'未知/未验证'},
+  {id:'caddy',service:'Caddy',protocol:'TCP',port:'80 / 443',listen:'0.0.0.0:80 / 443',scope:'host 网络（示例）',expected:'统一 HTTP / HTTPS 入口',exposure:'未知/未验证'},
+  {id:'http3',service:'Caddy HTTP/3',protocol:'UDP',port:'443',listen:'0.0.0.0:443',scope:'host 网络（示例）',expected:'按需开放，尚待确认',exposure:'未知/未验证'},
+  {id:'vaultwarden',service:'Vaultwarden',protocol:'TCP',port:'8080',listen:'127.0.0.1:8080',scope:'回环映射 → 80/tcp',expected:'仅回环；经 Caddy 访问',exposure:'未知/未验证'},
+  {id:'beszel',service:'Beszel Hub',protocol:'TCP',port:'8090',listen:'127.0.0.1:8090',scope:'回环映射 → 8090/tcp',expected:'仅回环；经 Caddy 访问',exposure:'未知/未验证'},
+  {id:'beszel-agent',service:'Beszel Agent',protocol:'TCP',port:'45876',listen:'127.0.0.1:45876',scope:'host 网络 · 回环监听',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'sing-box',service:'sing-box 订阅服务',protocol:'TCP',port:'3001',listen:'127.0.0.1:3001',scope:'回环映射 → 3000/tcp',expected:'仅回环；经 Caddy 访问',exposure:'未知/未验证'},
+  {id:'kg-api',service:'酷狗 API',protocol:'TCP',port:'3000',listen:'127.0.0.1:3000',scope:'回环映射 → 3000/tcp',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'kg-panel',service:'酷狗面板',protocol:'TCP',port:'3010',listen:'127.0.0.1:3010',scope:'回环映射 → 80/tcp',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'wyy-panel',service:'网易云面板',protocol:'TCP',port:'3011',listen:'127.0.0.1:3011',scope:'回环映射 → 80/tcp',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'bili-panel',service:'哔哩哔哩面板',protocol:'TCP',port:'3012',listen:'127.0.0.1:3012',scope:'回环映射 → 80/tcp',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'music-panel',service:'等级加速聚合面板',protocol:'TCP',port:'3013',listen:'127.0.0.1:3013',scope:'回环映射 → 80/tcp',expected:'仅回环',exposure:'未知/未验证'},
+  {id:'rpcbind',service:'rpcbind',protocol:'TCP / UDP',port:'111',listen:'未监听 :111',scope:'已停止、已禁用',expected:'不得监听',exposure:'未知/未验证'}
+];
+
+const containers=[
+  {name:'vaultwarden',id:'a81c7e29b6d3',image:'vaultwarden/server:latest',cpu:.3,memory:138,network:'bridge',app:'Vaultwarden'},
+  {name:'beszel',id:'b0926a2d71f8',image:'henrygd/beszel:0.21.2',cpu:.4,memory:76,network:'bridge',app:'Beszel Hub'},
+  {name:'beszel-agent',id:'c13e440d90a2',image:'henrygd/beszel-agent:0.21.2',cpu:.2,memory:24,network:'host',app:'Beszel Agent'},
+  {name:'sing-box',id:'d44a816c9871',image:'ghcr.io/sagernet/sing-box:latest',cpu:.8,memory:92,network:'bridge',app:'sing-box 订阅服务'},
+  {name:'caddy',id:'e56a41c9203b',image:'caddy:2',cpu:.1,memory:48,network:'host',app:'Caddy'},
+  {name:'kg-api',id:'f67ac239d011',image:'local/kg-api:arm64',cpu:.2,memory:86,network:'bridge',app:'酷狗 API'},
+  {name:'kg-panel',id:'162ba489ce00',image:'local/kg-panel:arm64',cpu:0,memory:32,network:'bridge',app:'酷狗等级面板'},
+  {name:'wyy-panel',id:'279bc05aaf31',image:'local/wyy-panel:arm64',cpu:.1,memory:36,network:'bridge',app:'网易云等级面板'},
+  {name:'bili-panel',id:'38a07cc6e112',image:'local/bili-panel:arm64',cpu:.1,memory:34,network:'bridge',app:'哔哩哔哩等级面板'},
+  {name:'music-panel',id:'49db8f803e6c',image:'local/music-panel:arm64',cpu:0,memory:28,network:'bridge',app:'等级加速聚合面板'}
+];
+
+const levelServices=[
+  {id:'kg',name:'酷狗音乐',symbol:'music',color:'orange',level:'Lv. 8 → 9',detail:'1,820 / 2,400 成长值',pct:75.8,status:'24h 挂机心跳正常',result:'今日成长值 +120'},
+  {id:'wyy',name:'网易云音乐',symbol:'music',color:'pink',level:'Lv. 9 → 10',detail:'15,820 / 20,000 首',pct:79.1,status:'今日听歌任务已完成',result:'今日听歌 300 首'},
+  {id:'bili',name:'哔哩哔哩',symbol:'video',color:'',level:'Lv. 5 → 6',detail:'20,460 / 28,800 经验',pct:71.0,status:'今日任务已完成',result:'今日经验 +65'}
+];
+
+const appAssets=[
+  {id:'vaultwarden',name:'Vaultwarden',symbol:'key',color:'',category:'密码库',source:'Docker · Caddy',status:'运行',description:'保留现有密码库部署，仅展示状态和脱敏元信息。',endpoint:'127.0.0.1:8080 → 80/tcp',fact:'数据目录受保护，不提供直接读取',open:true},
+  {id:'beszel',name:'Beszel',symbol:'activity',color:'green',category:'资源监控',source:'Docker × 2',status:'运行',description:'复用已有 Hub / Agent；此原型没有发起指标采集。',endpoint:'127.0.0.1:8090 / 45876',fact:'只开 MFA；不配置 basic_auth',open:true},
+  {id:'sing-box',name:'sing-box 订阅服务',symbol:'network',color:'',category:'订阅服务',source:'Docker · Caddy',status:'运行',description:'展示现有订阅服务状态；访问令牌和订阅路径不回显。',endpoint:'127.0.0.1:3001 → 3000/tcp',fact:'令牌路径与请求头已脱敏',open:true},
+  {id:'caddy',name:'Caddy',symbol:'globe',color:'orange',category:'统一反向代理',source:'Docker · host',status:'运行',description:'统一入口与反代关系只读盘点，不修改站点或证书。',endpoint:'80/443 TCP · 443 UDP',fact:'host 网络，无 Docker 端口映射',open:false},
+  {id:'level',name:'等级加速',symbol:'music',color:'pink',category:'三家合并纳管',source:'Docker × 5 · systemd',status:'运行',description:'酷狗、网易云、哔哩哔哩合并展示；复用既有 timer 与 flock。',endpoint:'127.0.0.1:3000 / 3010–3013',fact:'kg-hang 持续运行；每日任务顺序执行',open:true}
+];
+
+const taskRecords=[
+  {id:'level-daily',name:'level-daily',time:'今天 00:00–00:07',text:'酷狗 → 网易云 → 哔哩哔哩，顺序执行完成',status:'3 / 3 成功',type:'success'},
+  {id:'kg-hang',name:'kg-hang',time:'最近心跳 09:30',text:'24h 挂机服务；今日在线 9 小时 42 分钟',status:'运行',type:'success'},
+  {id:'level-daily-next',name:'level-daily.timer',time:'下次 05-19 00:00',text:'等待既有 timer 触发；时区 Asia/Singapore',status:'等待',type:'info'}
+];
+
+function badge(text,type='success'){
+  const allowed=['success','warning','danger','info','unknown','neutral'];
+  const safeType=allowed.includes(type)?type:'unknown';
+  const symbol={success:'check',warning:'warn',danger:'error',info:'info',unknown:'help',neutral:'eye'}[safeType];
+  return `<span class="badge ${safeType}">${icon(symbol)}${esc(text)}</span>`;
+}
+
+function bar(pct,label='使用率',color=''){
+  const number=Number(pct);
+  const value=Number.isFinite(number)?Math.max(0,Math.min(100,number)):0;
+  const safeColor=['green','amber','red'].includes(color)?color:'';
+  return `<div class="progress ${safeColor}" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${value}"><span style="width:${value}%"></span></div>`;
+}
+
+function card(title,body,extra={}){
+  const options=typeof extra==='string'?{className:extra}:extra;
+  return `<section class="card ${esc(options.className||'')}"${options.id?` id="${esc(options.id)}"`:''}${options.label?` aria-label="${esc(options.label)}"`:''}>
+    ${title?`<div class="card-head"><div><h2>${options.symbol?icon(options.symbol):''}${esc(title)}</h2>${options.meta?`<p>${esc(options.meta)}</p>`:''}</div>${options.action||''}</div>`:''}
+    <div class="card-body">${body}</div>
+  </section>`;
+}
+
+function btn(text,action,symbol='',className=''){
+  return `<button type="button" class="btn ${esc(className)}" data-action="${esc(action)}">${symbol?icon(symbol):''}${esc(text)}</button>`;
+}
+
+function link(text,page){
+  return `<button type="button" class="link" data-page="${esc(page)}">${esc(text)}${icon('arrow')}</button>`;
+}
+
+function openLink(text,id){
+  return `<button type="button" class="link" data-open="${esc(id)}" aria-label="${esc(text)}（演示入口，不发起请求）">${esc(text)}${icon('external')}</button>`;
+}
+
+function detailLink(text,id,kind='app'){
+  return `<button type="button" class="link" data-${kind==='container'?'container':'detail'}="${esc(id)}">${esc(text)}${icon('arrow')}</button>`;
+}
+
+function pageHead(title,sub,actions=''){
+  return `<div class="page-head"><div><div class="eyebrow">甲骨文个人云控制中心</div><h1 id="pageTitle" tabindex="-1">${esc(title)}</h1><p>${esc(sub)}</p></div>${actions?`<div class="actions">${actions}</div>`:''}</div>`;
+}
+
+function notice(title,text,type='warning',action=''){
+  const safeType=['warning','danger','info','neutral'].includes(type)?type:'neutral';
+  return `<div class="notice ${safeType}">${icon(safeType==='warning'?'warn':safeType==='danger'?'error':'info')}<div class="notice-body"><strong>${esc(title)}</strong><p>${esc(text)}</p></div>${action?`<div class="actions">${action}</div>`:''}</div>`;
+}
+
+function table(headers,rows,options={}){
+  return `<div class="table-wrap"${options.evidence?' tabindex="0" role="region" aria-label="端口五层证据表，可横向滚动"':''}>
+    <table class="${options.evidence?'evidence-table':'responsive-table'}">
+      ${options.caption?`<caption class="sr-only">${esc(options.caption)}</caption>`:''}
+      <thead><tr>${headers.map(h=>`<th scope="col">${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(row=>`<tr>${row.map((cell,index)=>`<td data-label="${esc(headers[index])}">${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+  </div>`;
+}
+
+function facts(items,className=''){
+  return `<dl class="detail-list ${esc(className)}">${items.map(([name,value])=>`<div><dt>${esc(name)}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+}
+
+function stat(label,value,unit='',text=false){
+  return `<div class="stat"><p>${esc(label)}</p><strong${text?' class="stat-text"':''}>${esc(value)}${unit?` <small>${esc(unit)}</small>`:''}</strong></div>`;
+}
+
+function footer(){
+  return `<footer class="footnote"><span>${icon('eye')}全部指标、日志与任务结果为假数据；不连接服务器</span><span>示例快照 ${SNAPSHOT} · ${TIMEZONE}</span></footer>`;
+}
+
+function detailTabs(kind,active='summary'){
+  const tabs=[['summary','概况'],['logs','日志'],['audit','审计']];
+  return `<div class="tabs" role="tablist" aria-label="${esc(kind==='docker'?'容器':'应用')}详情页签">${tabs.map(([id,text])=>`<button type="button" id="${esc(kind)}-tab-${id}" role="tab" class="${active===id?'active':''}" aria-selected="${active===id}" aria-controls="${esc(kind)}-detail-content" tabindex="${active===id?'0':'-1'}" data-detail-kind="${esc(kind)}" data-detail-tab="${id}">${text}</button>`).join('')}</div>`;
+}
+
+function logRows(rows){
+  return `<div class="log-list">${rows.map(([time,level,message])=>`<div class="log-row ${level==='WARN'?'warn':level==='ERROR'?'error':''}"><time>${esc(time)}</time>${badge(level,level==='WARN'?'warning':level==='ERROR'?'danger':'info')}<span class="message">${esc(message)}</span></div>`).join('')}</div>`;
+}
+
+function containerPort(container){
+  const baseline=portBaseline.find(item=>item.id===container.name);
+  return baseline?`${esc(baseline.listen)}<small>${esc(baseline.scope)}</small>`:'未登记';
+}
+
+function resourceMetrics(){
+  return `<div class="metrics">
+    <div class="metric">
+      <div class="metric-label">${icon('cpu')}CPU 使用率</div>
+      <div class="value">12.4 <small>%</small></div>
+      ${bar(12.4,'CPU 使用率 12.4%')}
+      <p>4 vCPU · 负载 0.42 / 0.38 / 0.31</p>
+    </div>
+    <div class="metric">
+      <div class="metric-label">${icon('memory')}内存使用</div>
+      <div class="value">8.4 <small>/ 24 GB</small></div>
+      ${bar(35,'内存使用率 35%')}
+      <p>已用 35% · 可用 15.6 GB</p>
+    </div>
+    <div class="metric">
+      <div class="metric-label">${icon('disk')}根分区使用</div>
+      <div class="value">38.2 <small>/ 96 GB</small></div>
+      ${bar(39.8,'根分区使用率 39.8%')}
+      <p>已用 39.8% · 可用 57.8 GB</p>
+    </div>
+    <div class="metric">
+      <div class="metric-label">${icon('network')}网络接收</div>
+      <div class="value">1.28 <small>Mbps</small></div>
+      <svg class="sparkline" viewBox="0 0 260 16" role="img" aria-label="网络接收示例趋势，0.8 至 1.6 Mbps 波动">
+        <path d="M0 12H18L27 8H41L49 10H70L79 3H98L110 9H130L144 6H161L170 11H187L202 5H222L236 8H260" fill="none" stroke="#1D4ED8" stroke-width="2"/>
+      </svg>
+      <p>发送 486 Kbps · 非带宽占比</p>
+    </div>
+  </div>
+  <div class="inline-facts">
+    <span>运行时长 <strong>23 天 14 小时</strong></span>
+    <span>容器 <strong>10 / 10 运行</strong></span>
+    <span>系统 <strong>Ubuntu 24.04 · ARM64</strong></span>
+    <span>指标接入 <strong>计划复用 Beszel，待验证</strong></span>
+  </div>`;
+}
+
+function trendContent(){
+  const short=chartRange==='1h';
+  const cpu=short
+    ?'M42 145L80 150L120 130L160 145L200 117L240 148L280 133L320 143L360 125L400 145L440 120L480 148L520 135L560 146L600 128L640 143'
+    :'M42 150L67 144L93 154L119 141L145 146L171 137L197 152L223 145L249 95L275 121L301 141L327 134L353 146L379 113L405 130L431 121L457 137L483 125L509 142L535 131L561 139L587 132L613 143L640 143';
+  return `<div class="legend"><span><i></i>CPU 使用率</span><span><i class="teal"></i>内存使用率</span><span class="muted">单位 %</span></div>
+    <div class="chart-wrap">
+      <svg class="chart" viewBox="0 0 680 220" role="img" aria-label="${short?'近 1 小时':'近 24 小时'}示例资源趋势：CPU 当前 12.4%，内存当前 35%">
+        <g stroke="#E2E8F0" stroke-dasharray="4 5"><path d="M42 30H640M42 75H640M42 120H640M42 165H640"/></g>
+        <g><text x="5" y="35">75</text><text x="5" y="80">50</text><text x="5" y="125">25</text><text x="14" y="170">0</text>
+          <text x="42" y="205">${short?'08:42':'昨天 10:00'}</text><text x="205" y="205">${short?'08:57':'16:00'}</text>
+          <text x="365" y="205">${short?'09:12':'22:00'}</text><text x="510" y="205">${short?'09:27':'04:00'}</text><text x="602" y="205">09:42</text>
+        </g>
+        <path d="M42 110L80 109L120 107L160 109L200 104L240 105L280 106L320 104L360 102L400 104L440 100L480 103L520 100L560 99L600 101L640 102" fill="none" stroke="#0F766E" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <path d="${cpu}" fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="640" cy="143" r="4" fill="#1D4ED8"/>
+      </svg>
+    </div>
+    <div class="chart-summary"><span>CPU 峰值 <strong>${short?'26.7':'38.9'}%</strong></span><span>静态示例 · 不发起采集</span></div>`;
+}
+
+function levelContent(){
+  return `${levelServices.map(service=>`<div class="level-row">
+    <div class="row-top">
+      <div class="service-name"><span class="app-mark ${service.color}">${icon(service.symbol)}</span><div><strong>${esc(service.name)}</strong><p class="small muted">${esc(service.level)}</p></div></div>
+      ${badge('正常')}
+    </div>
+    <div class="level-meta"><span>${esc(service.detail)}</span><strong class="num">${service.pct.toFixed(1)}%</strong></div>
+    ${bar(service.pct,`${service.name}升级进度 ${service.pct.toFixed(1)}%`)}
+    <div class="level-status"><p>${esc(service.status)}</p>${openLink('打开面板',service.id)}</div>
+  </div>`).join('')}
+  <div class="card-foot"><p>访问令牌只存本机浏览器，不进入公开仓库。</p>${link('本机令牌设置','settings')}</div>`;
+}
+
+function quickAppsContent(){
+  return `<div class="app-list">${appAssets.filter(asset=>asset.id!=='level').map(asset=>`<article class="app-tile">
+    <div class="row-top"><div class="service-name"><span class="app-mark ${asset.color}">${icon(asset.symbol)}</span><strong>${esc(asset.name)}</strong></div>${badge('运行')}</div>
+    <p>${esc(asset.category)} · ${esc(asset.source)}</p>
+    <div class="foot">${detailLink('查看详情',asset.id)}${asset.open?openLink('打开应用',asset.id):link('查看入口与端口','network')}</div>
+  </article>`).join('')}</div>`;
+}
+
+function recentTasksContent(){
+  return `${taskRecords.map(task=>`<div class="list-row">
+    ${icon(task.id==='kg-hang'?'activity':'clock')}
+    <div class="grow">
+      <div class="task-title"><strong class="mono">${esc(task.name)}</strong>${badge(task.status,task.type)}</div>
+      <p>${esc(task.time)}<br>${esc(task.text)}</p>
+    </div>
+  </div>`).join('')}
+  <div class="card-foot"><p>沿用现有调度，不新增定时器。</p>${link('查看任务','tasks')}</div>`;
+}
+
+function overviewModule(key){
+  const visible=layout.filter(id=>!hiddenModules.includes(id));
+  const index=visible.indexOf(key);
+  const tools=editing?`<div class="edit-tools">
+    <span>${esc(moduleNames[key])}</span>
+    <button class="icon-btn" type="button" data-move="${key}:-1" aria-label="上移${esc(moduleNames[key])}"${index===0?' disabled':''}>${icon('up')}</button>
+    <button class="icon-btn" type="button" data-move="${key}:1" aria-label="下移${esc(moduleNames[key])}"${index===visible.length-1?' disabled':''}>${icon('down')}</button>
+    <button class="btn compact" type="button" data-action="hide-module:${key}">${icon('eye')}隐藏</button>
+  </div>`:'';
+  const sections={
+    metrics:{
+      title:'新加坡 A1',
+      meta:'主服务器 · 4 vCPU / 24 GB · 示例快照',
+      action:badge('10 / 10 容器运行'),
+      symbol:'server',
+      body:resourceMetrics
+    },
+    trend:{
+      title:'资源趋势',
+      meta:'计划复用 Beszel 0.21.2 API；端点与鉴权待验证',
+      action:`<div class="segment" aria-label="资源趋势时间范围">${['1h','24h'].map(range=>`<button type="button" class="${chartRange===range?'active':''}" data-range="${range}" aria-pressed="${chartRange===range}">${range==='1h'?'近 1 小时':'近 24 小时'}</button>`).join('')}</div>`,
+      body:trendContent
+    },
+    level:{
+      title:'等级加速',
+      meta:'三家进度、任务状态与入口合并展示',
+      action:badge('3 家正常'),
+      body:levelContent
+    },
+    apps:{
+      title:'应用快捷入口',
+      meta:'现有服务只读纳管，不迁移、不重建',
+      action:link('全部应用','apps'),
+      body:quickAppsContent
+    },
+    tasks:{
+      title:'近期任务',
+      meta:'现有 systemd / timer 的示例结果',
+      action:'',
+      body:recentTasksContent
+    }
+  };
+  const module=sections[key];
+  return `<section class="card module span-${moduleSpans[key]}" id="module-${key}" aria-label="${esc(moduleNames[key])}">
+    ${tools}
+    <div class="card-head"><div><h2>${module.symbol?icon(module.symbol):''}${esc(module.title)}</h2><p>${esc(module.meta)}</p></div>${module.action}</div>
+    ${module.body()}
+  </section>`;
+}
+
+function overviewPage(){
+  const anomalyRegion=newAnomalies.length?`<section class="card anomaly-region" id="newAnomalyRegion" aria-label="新增异常，不可隐藏">
+    <div class="card-head"><div><h2>${icon('warn')}新增异常</h2><p>此区不参与布局隐藏；已知长期风险不在总览重复展示。</p></div>${badge(`${newAnomalies.length} 项新增`,'danger')}</div>
+    ${newAnomalies.map(item=>`<div class="list-row">${icon('warn')}<div class="grow"><strong>${esc(item.title)}</strong><p>${esc(item.time)} · ${esc(item.description)}</p></div></div>`).join('')}
+    <div class="card-foot">${link('查看网络与安全','network')}</div>
+  </section>`:'';
+  const editor=editing?`<section class="editor-panel" aria-label="总览布局编辑">
+    <div class="row-top"><strong>编辑总览模块</strong>${btn('恢复默认','restore-layout','refresh','compact')}</div>
+    <p>排序与隐藏仅保存到当前浏览器。新增异常区仅在有新增异常时出现，且不可隐藏；长期已知风险只在「网络与安全」展示。</p>
+    <div class="actions">${hiddenModules.length?hiddenModules.map(key=>btn(`添加${moduleNames[key]}`,`add-module:${key}`,'plus','compact')).join(''):'<span class="small secondary">全部 5 个模块均已显示。</span>'}</div>
+  </section>`:'';
+  const visible=layout.filter(key=>!hiddenModules.includes(key));
+  return `${pageHead('总览','P0 只读 · 查看服务器、应用与任务状态；本次演示无新增变化或新异常。',btn(editing?'完成编辑':'编辑布局','edit-layout',editing?'check':'edit',editing?'primary':''))}
+    ${anomalyRegion}
+    ${editor}
+    <div class="grid ${editing?'editing':''}" id="overviewGrid">${visible.map(overviewModule).join('')}</div>
+    ${!visible.length?'<div class="empty"><p>总览模块均已隐藏。</p><p>使用「编辑布局」重新添加模块，或恢复默认布局。</p></div>':''}`;
+}
+
+function appDetailContent(asset,active){
+  if(active==='logs'){
+    return `<p class="small muted" style="margin-bottom:.75rem">仅展示当前应用的脱敏日志样例；无独立日志页、无实时流。</p>
+      ${logRows(asset.id==='level'?
+        [['00:00:01','INFO','获取 flock 成功；开始顺序执行 kg → wyy → bili。'],['00:07:42','INFO','三家任务完成，退出码 0；cookie=[REDACTED]。'],['09:30:00','INFO','kg-hang 心跳正常；账号标识已脱敏。']]:
+        asset.id==='beszel'?
+        [['09:40:00','INFO','Hub / Agent 示例连接正常；监听范围为 127.0.0.1。'],['09:42:18','INFO','指标示例：cpu_percent=12.4, memory_percent=35.0。'],['09:42:19','INFO','认证选择：MFA；未配置 basic_auth。']]:
+        [['09:38:44','INFO',`${asset.name} 示例状态：running。`],['09:42:12','INFO','请求示例：GET /[TOKEN_REDACTED]/status 200；Authorization=[REDACTED]。']])}`;
+  }
+  if(active==='audit'){
+    return notice('未接入服务端审计','本原型没有读取服务器审计记录，也没有执行应用变更。正式审计需记录 actor、action、target_id、request_id、result、created_at，敏感值不入正文。','neutral');
+  }
+  return `<div class="projection">
+    ${facts([['应用标识',`<span class="mono">${esc(asset.id)}</span>`],['发现来源',esc(asset.source)],['绑定 / 入口',`<span class="mono">${esc(asset.endpoint)}</span>`]])}
+    ${facts([['展示状态',badge('运行（假数据）')],['权限范围','只读脱敏元信息'],['既有约束',esc(asset.fact)]])}
+  </div>
+  <div class="card-foot"><p>打开入口仅演示页面内提示，不生成真实地址或带令牌的 URL。</p>${asset.open?openLink('打开应用',asset.id):link('查看网络与安全','network')}</div>`;
+}
+
+function appsPage(){
+  const asset=appAssets.find(item=>item.id===selectedApp)||appAssets[1];
+  const cards=appAssets.map(item=>`<article class="card app-card">
+    <div class="row-top">
+      <div class="service-name"><span class="app-mark ${item.color}">${icon(item.symbol)}</span><div><h2>${esc(item.name)}</h2><p class="small muted">${esc(item.category)}</p></div></div>
+      ${badge(item.status)}
+    </div>
+    <p class="app-description">${esc(item.description)}</p>
+    ${facts([['发现来源',esc(item.source)],['监听 / 入口',`<span class="mono">${esc(item.endpoint)}</span>`]],'compact')}
+    <div class="card-foot">${detailLink('查看详情',item.id)}${item.open?openLink('打开应用',item.id):link('查看端口','network')}</div>
+  </article>`).join('');
+  return `${pageHead('应用','5 个已上线应用组 · 现有 Docker、systemd 与 timer 的只读资产快照。',badge('P0 只读','info'))}
+    <div class="stats-strip">
+      ${stat('已上线应用组','5','组')}
+      ${stat('运行容器','10','/ 10')}
+      ${stat('等级加速','3','家合并展示')}
+      ${stat('数据来源','静态假数据','',true)}
+    </div>
+    <div class="app-grid">${cards}</div>
+    <section class="card detail-panel" id="appDetail" aria-label="应用详情">
+      <div class="detail-header"><div><h2>${icon(asset.symbol)} ${esc(asset.name)} · 详情</h2><p>只读展示 · 选择应用卡上的「查看详情」切换对象</p></div>${badge('未连接服务器','unknown')}</div>
+      ${detailTabs('app',appDetailTab)}
+      <div class="tab-panel" id="app-detail-content" role="tabpanel" aria-labelledby="app-tab-${esc(appDetailTab)}">
+        ${appDetailContent(asset,appDetailTab)}
+      </div>
+    </section>
+    ${card('未授权、未部署',`<div class="filter-group">
+      ${['Uptime Kuma','Homepage','Restic','Cockpit'].map(name=>`<span class="chip">${icon('lock')}${esc(name)}</span>`).join('')}
+      </div><p class="small secondary" style="margin-top:.75rem">上述 4 项不计入运行数量，不探测健康状态、不生成运行日志；未获得部署授权。</p>`,{className:'section-gap',symbol:'lock',action:badge('4 项未授权','unknown')})}`;
+}
+
+function dockerDetailContent(container,active){
+  if(active==='logs'){
+    return `<p class="small muted" style="margin-bottom:.75rem">容器 ${esc(container.name)} · 最近 3 条脱敏日志样例；不是实时 Docker logs。</p>
+      ${logRows([
+        ['09:38:44','INFO',`${container.name} 示例状态：running；restart_count=0。`],
+        ['09:42:12','INFO','GET /[TOKEN_REDACTED]/status 200；Authorization=[REDACTED]。'],
+        ['09:42:18','INFO',`资源样例：cpu_percent=${container.cpu.toFixed(1)}, memory_mb=${container.memory}；不包含账号或环境变量秘密。`]
+      ])}
+      <p class="small muted" style="margin-top:.75rem">正式日志接入须标记截断与游标缺口；此处无 SSE、无历史完整性保证。</p>`;
+  }
+  if(active==='audit'){
+    return notice('暂无已接入审计数据','此原型只读取本地假数据，没有对容器执行变更，不伪造重启成功或服务端审计记录。布局编辑不属于 Docker 操作。','neutral');
+  }
+  const baseline=portBaseline.find(item=>item.id===container.name);
+  return `<div class="projection">
+    ${facts([
+      ['name',`<strong class="mono">${esc(container.name)}</strong>`],
+      ['id_short',`<span class="mono">${esc(container.id)}</span>`],
+      ['image',`<span class="mono">${esc(container.image)}</span>`],
+      ['state',badge('running')]
+    ])}
+    ${facts([
+      ['network_mode',`<span class="mono">${esc(container.network)}</span>`],
+      ['cpu_percent',`${container.cpu.toFixed(1)}%`],
+      ['memory_mb',`${container.memory} MB`],
+      ['监听 / 映射',`<span class="mono">${esc(baseline?baseline.listen:'未登记')}</span>`]
+    ])}
+  </div>
+  <div class="card-foot"><p>Inspect 仅展示字段白名单投影；不返回原始 JSON、Env、宿主敏感挂载路径或凭据。</p>${link('核对端口基线','network')}</div>`;
+}
+
+function dockerPage(){
+  const selected=containers.find(container=>container.name===selectedContainer)||containers[1];
+  const rows=containers.map(container=>[
+    `<div><strong class="mono">${esc(container.name)}</strong><small class="mono">${esc(container.id)}</small></div>`,
+    `<span class="mono">${esc(container.image)}</span>`,
+    badge('运行'),
+    `<span class="num">${container.cpu.toFixed(1)}%</span><small>${container.memory} MB</small>`,
+    `<span class="mono">${esc(container.network)}</span>`,
+    `<div class="mono">${containerPort(container)}</div>`,
+    detailLink('查看详情',container.name,'container')
+  ]);
+  return `${pageHead('Docker','10 个容器的只读示例快照；前端不直连 Docker socket，不提供服务器写操作。',badge('P0 只读','info'))}
+    <div class="stats-strip">
+      ${stat('运行容器','10','/ 10')}
+      ${stat('容器内存合计','694','MB')}
+      ${stat('网络模式','2 host','/ 8 bridge',true)}
+      ${stat('宿主架构','linux / arm64','',true)}
+    </div>
+    <section class="card table-card" aria-label="容器清单">
+      <div class="card-head"><div><h2>${icon('box')}容器清单</h2><p>CPU 为单个容器的示例值；回环监听不等于已验证公网不可达。</p></div>${link('统一端口基线','network')}</div>
+      ${table(['容器','镜像','状态','CPU / 内存','网络','宿主监听 / 映射','详情'],rows,{caption:'Docker 容器只读示例清单'})}
+      <div class="table-footer"><span>共 10 个容器，已全部展示</span><span>Caddy 与 Beszel Agent 为 host 网络，不虚构映射层</span></div>
+    </section>
+    <section class="card detail-panel" id="dockerDetail" aria-label="容器详情">
+      <div class="detail-header"><div><h2>${icon('box')}<span class="mono"> ${esc(selected.name)}</span> · 详情</h2><p>${esc(selected.app)} · ID ${esc(selected.id)} · 选择上方「查看详情」切换对象</p></div>${badge('字段投影','info')}</div>
+      ${detailTabs('docker',dockerDetailTab)}
+      <div class="tab-panel" id="docker-detail-content" role="tabpanel" aria-labelledby="docker-tab-${esc(dockerDetailTab)}">
+        ${dockerDetailContent(selected,dockerDetailTab)}
+      </div>
+    </section>
+    <details class="disclosure section-gap">
+      <summary><span>接入边界与阶段 3 操作设计</span>${icon('down')}</summary>
+      <div class="disclosure-body">
+        <p class="small secondary">只读接入仍待授权与验证：Go 后端经专用 Docker API Proxy 读取；Proxy 按方法与路径白名单放行，校验本机对端身份并失败关闭。Inspect 只返回字段投影。socket 挂载为 :ro 不等于 API 只读。</p>
+        <p class="small secondary">受控重启、停止等操作保留设计，但统一排到阶段 3 授权后；P0 不实现，不展示可用操作按钮。不得提供任意命令或 shell 接口。</p>
+        <p class="small secondary">未来写操作由最小权限 agent 执行枚举白名单，记录审计；高风险动作要求二次确认。confirm_token 必须由服务端签名，绑定用户、动作、目标、参数摘要和过期时间（≤60 秒），由服务端或 agent 校验并原子一次消费。</p>
+        <p class="small secondary"><strong>阶段 3 未授权。</strong>管理员强制 TOTP、重新认证、备份恢复前置条件与回滚路径未验收前，不开放操作。</p>
+      </div>
+    </details>`;
+}
+
+
+
+function systemPage(){
+ return p7Head('系统','Ubuntu 24.04 LTS · 系统、资源与 systemd 单元只读快照。')+`
+ <div class="grid">
+  <section class="card span-6">
+   <div class="card-head"><h2>${icon('server')} 主机信息</h2>${badge('在线 · 示例','success')}</div>
+   ${p7Facts([['实例','OCI · Singapore A1'],['规格','4 vCPU / 24 GB · ARM64'],['内核','6.8.0-1028-oracle（示例）'],['运行时间','23 天 14 小时（示例）'],['时区','Asia/Singapore · UTC+8'],['采样时间','2026-05-18 09:42:00（示例）']])}
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>${icon('activity')} 资源快照</h2>${badge('复用 Beszel · 待接入','unknown')}</div>
+   <div class="stack">
+    <div><div class="row-top"><strong>CPU</strong><span class="num">12.4% · 4 核</span></div>${p7Meter(12.4,'CPU 使用率')}<p class="small muted">负载：0.42 / 0.38 / 0.31</p></div>
+    <div><div class="row-top"><strong>内存</strong><span class="num">8.4 / 24 GB · 35%</span></div>${p7Meter(35,'内存使用率')}<p class="small muted">可用 15.6 GB · 示例数据</p></div>
+    <div><div class="row-top"><strong>根分区 /</strong><span class="num">38.2 / 96 GB · 39.8%</span></div>${p7Meter(39.8,'磁盘使用率')}<p class="small muted">ext4 · 可用 57.8 GB</p></div>
+   </div>
+  </section>
+  <section class="card table-card span-12">
+   <div class="card-head"><div><h2>systemd 单元</h2><p>只读状态；不提供启动、停止、重启或执行命令入口。</p></div>${badge('P0 只读','info')}</div>
+   ${p7Table(['单元','作用域','状态','启用状态','说明','详情'],[
+    ['kg-hang.service','system',badge('运行 · 示例','success'),'enabled','酷狗 24h 挂机',p7DetailLink('kg-hang.service','system')],
+    ['level-daily.timer','system',badge('等待触发 · 示例','info'),'enabled','每日 00:00 · Asia/Singapore',p7DetailLink('level-daily.timer','system')],
+    ['level-daily.service','system',badge('上次成功 · 示例','success'),'static','oneshot · 退出码 0',p7DetailLink('level-daily.service','system')],
+    ['ssh.service','system',badge('运行 · 示例','success'),'enabled','远程管理入口',p7DetailLink('ssh.service','system')],
+    ['rpcbind.service','system',badge('已停用','unknown'),'disabled','已停止并禁用',p7DetailLink('rpcbind.service','system')]
+   ])}
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>主机详情</h2>${badge('脱敏示例','info')}</div>
+   <p class="secondary">主机日志只在详情页签展示。日志时间、来源与内容均为演示，不读取 journal，不建立实时连接。</p>
+   <div style="margin-top:.75rem">${p7DetailLink('OCI Singapore A1','system','查看主机详情')}</div>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>采集与隔离边界</h2>${badge('设计待验证','unknown')}</div>
+   <p class="secondary">Go 后端 + React / TypeScript 前端 + SQLite；指标复用 Beszel，不新增重复采集器。user / system D-Bus 按作用域隔离，读取范围由服务端白名单限制。</p>
+   <p class="small muted" style="margin-top:.75rem">控制台未部署，P0 尚未连接服务器；API 鉴权、D-Bus 权限与 SQLite WAL 均待验证。阶段 3 未授权。</p>
+  </section>
+ </div>`;
+}
+
+function networkPage(){
+ const unknown=()=>badge('未知 / 未验证','unknown');
+ const baseline=[
+  ['SSH','22 / TCP','0.0.0.0:22（示例）','宿主进程，无 Docker 映射','管理来源 IP；范围待核查'],
+  ['Caddy','80、443 / TCP','0.0.0.0:80、443（示例）','host 网络，无端口映射','预期 Web 入口'],
+  ['Caddy HTTP/3','443 / UDP','0.0.0.0:443（示例）','host 网络，无端口映射','是否开放待确认'],
+  ['Vaultwarden','8080 / TCP','127.0.0.1:8080（示例）','127.0.0.1:8080 → 80','仅回环；站点可经 Caddy 访问'],
+  ['Beszel Hub','8090 / TCP','127.0.0.1:8090','127.0.0.1:8090 → 8090','仅回环；Web 经 Caddy'],
+  ['Beszel Agent','45876 / TCP','127.0.0.1:45876','host 网络，回环监听','仅回环'],
+  ['sing-box 订阅服务','3001 / TCP','127.0.0.1:3001（示例）','127.0.0.1:3001 → 3000','仅回环；经 Caddy'],
+  ['酷狗 API','3000 / TCP','127.0.0.1:3000（示例）','127.0.0.1:3000 → 3000','仅回环'],
+  ['三家及聚合面板','3010–3013 / TCP','127.0.0.1:3010–3013（示例）','每个宿主端口 → 对应容器 80','仅回环；经 Caddy'],
+  ['rpcbind','111 / TCP、UDP','已停用，不应监听','不适用','已停止并禁用'],
+  ['控制台','18090 / TCP','规划：127.0.0.1:18090','未部署，无映射','阶段 3 未授权']
+ ];
+ return p7Head('网络与安全','已知风险、端口基线与访问边界集中查看；无主动探测或规则修改。')+`
+ <div class="notice">
+  ${icon('warn')}<div class="notice-body"><strong>已知风险：iptables INPUT 全放行</strong><p>现有公网防线依靠 OCI 安全列表。安全列表、NSG 关联与外部可达性未验证；Docker 转发规则也需单独核查。此项是长期已知风险，不作为总览新增异常。</p></div>
+ </div>
+ <div class="stats-strip">
+  <div class="stat"><p>OCI 安全列表 / NSG</p><strong style="font-size:1.25rem">待验证</strong></div>
+  <div class="stat"><p>公网可达性</p><strong style="font-size:1.25rem">未知 / 未验证</strong></div>
+  <div class="stat"><p>rpcbind</p><strong style="font-size:1.25rem">已停止并禁用</strong></div>
+  <div class="stat"><p>主动探测</p><strong style="font-size:1.25rem">未执行</strong></div>
+ </div>
+ <div class="grid">
+  <section class="card span-6">
+   <div class="card-head"><h2>${icon('network')} 网络接口</h2>${badge('示例快照','info')}</div>
+   ${p7Facts([['主网卡','enp0s6 · MTU 9000'],['IPv4 私网地址','10.0.0.24 / 24（示例）'],['当前接收 / 发送','1.28 Mbps / 486 Kbps'],['24 小时流量','接收 6.8 GB / 发送 2.4 GB（示例）'],['IPv6 监听及云侧规则','待核查，不能推断为已关闭']])}
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>${icon('lock')} Caddy 与认证</h2>${badge('只读盘点','info')}</div>
+   <div class="list-row"><div class="grow"><strong class="mono">wanfeng2026.dpdns.org</strong><p>Vaultwarden · 上游 127.0.0.1:8080（示例）</p></div></div>
+   <div class="list-row"><div class="grow"><strong class="mono">beszel.wanfeng2026.dpdns.org</strong><p>Beszel Hub · 上游 127.0.0.1:8090；仅使用 MFA，不添加 basic_auth。</p></div></div>
+   <p class="small muted" style="margin-top:1rem">证书到期时间、当前 TLS 配置与外部 HTTPS 可达性未读取，均待验证。回环监听不代表反代站点不可公网访问。</p>
+  </section>
+  <section class="card table-card span-12">
+   <div class="card-head"><div><h2>统一端口基线</h2><p>与应用、Docker 详情采用同一端口口径；示例地址不作为真实扫描证据。</p></div>${badge('实际盘点未完成','unknown')}</div>
+   ${p7Table(['服务','端口 / 协议','本机监听','Docker 映射','预期边界'],baseline.map(row=>row.map(p7Escape)))}
+  </section>
+  <section class="card table-card span-12">
+   <div class="card-head"><div><h2>公网暴露 · 五层证据</h2><p>监听、防火墙、Docker、OCI、外部探测分别记录；没有验证记录就保持未知。</p></div></div>
+   ${p7Table(['目标','本机监听','主机防火墙','Docker','OCI 云侧','外部探测'],[
+    ['SSH · 22/TCP','所有 IPv4 接口（示例）','INPUT 放行','宿主进程',unknown(),unknown()],
+    ['Caddy · 80/443 TCP、443 UDP','所有 IPv4 接口（示例）','INPUT 放行','host，无映射层',unknown(),unknown()],
+    ['Beszel Hub / Agent','仅 127.0.0.1','INPUT 放行；转发待核查','Hub 回环映射 / Agent host',unknown(),unknown()],
+    ['其他应用回环端口','见统一端口基线（示例）','INPUT 放行；转发待核查','回环映射（示例）',unknown(),unknown()],
+    ['rpcbind · 111','已停用并禁用','INPUT 放行','不适用',unknown(),unknown()]
+   ])}
+   <div class="table-footer">回环端口与 Caddy 站点分别判断。未验证不等于阻断，也不等于已暴露。</div>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>安全约束</h2>${badge('服务端待实现','unknown')}</div>
+   <div class="list-row"><div class="grow"><strong>最小权限与管理员 TOTP</strong><p>viewer / operator / admin 由服务端鉴权；管理员必须绑定 TOTP，未绑定仅可进入绑定流程。原型没有真实登录会话。</p></div></div>
+   <div class="list-row"><div class="grow"><strong>敏感数据不可直接读取</strong><p>密钥、cookie、令牌、通知配置及 Vaultwarden 数据不返回前端，即使管理员也不可直接读取。</p></div></div>
+   <div class="list-row"><div class="grow"><strong>审计必须可追溯</strong><p>规划记录 actor_id、action、target_id、result、request_id、created_at；排除令牌与秘密正文。只追加与哈希链待实现，不宣称不可篡改。</p></div></div>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>新增异常与已知风险</h2>${badge('当前新增 0 项','success')}</div>
+   <p class="secondary">总览只显示新增变化与新增异常。新增异常区出现后不可隐藏、不可通过编辑布局移除；已知 INPUT 全放行、云侧未验证等长期风险保留在本页。</p>
+   <div class="list-row" style="margin-top:1rem"><div class="grow"><strong>异常记录字段</strong><p class="mono">event_id · first_seen_at · source · target_id · severity · baseline_delta · status</p></div></div>
+   <div class="list-row"><div class="grow"><strong>核查状态</strong><p>OCI 关联规则、IPv6 边界与外部验证证据待补齐。P0 原型不扫描、不通知、不修改防火墙。</p></div></div>
+  </section>
+ </div>`;
+}
+
+function tasksPage(){
+ return p7Head('任务','现有 timer 与服务的只读记录；不重复调度，不提供手动执行入口。')+`
+ <div class="stats-strip">
+  <div class="stat"><p>本轮顺序任务</p><strong>3 / 3 <small>成功 · 示例</small></strong></div>
+  <div class="stat"><p>本轮耗时</p><strong>7 分 41 秒</strong></div>
+  <div class="stat"><p>下次每日触发</p><strong style="font-size:1.25rem">05-19 00:00</strong></div>
+  <div class="stat"><p>调度来源</p><strong style="font-size:1.25rem">systemd timer</strong></div>
+ </div>
+ <div class="grid">
+  <section class="card span-8">
+   <div class="card-head"><div><h2>level-daily · 最近结果</h2><p>2026-05-18 00:00:01–00:07:42 · Asia/Singapore · 示例</p></div>${badge('退出码 0','success')}</div>
+   ${[
+    ['01','酷狗音乐','00:00:01–00:02:16','签到与日常任务完成 · 成长值 +120'],
+    ['02','网易云音乐','00:02:18–00:05:34','听歌任务完成 · 300 首'],
+    ['03','哔哩哔哩','00:05:36–00:07:42','日常任务完成 · 经验 +65']
+   ].map(([n,name,time,result])=>`<div class="list-row"><span class="app-mark">${n}</span><div class="grow"><strong>${name}</strong><p>${time}<br>${result}</p></div>${badge('成功 · 示例','success')}</div>`).join('')}
+   <div class="inline-facts"><span>并发锁 <strong class="mono">flock</strong></span><span>执行顺序 <strong>kg → wyy → bili</strong></span><span>运行 ID <strong class="mono">demo-20260518-000001</strong></span></div>
+   <div style="margin-top:.75rem">${p7DetailLink('level-daily.service','task','查看执行详情与日志')}</div>
+  </section>
+  <section class="card span-4">
+   <div class="card-head"><h2>kg-hang · 24h 挂机</h2>${badge('运行 · 示例','success')}</div>
+   <p class="secondary">由现有 systemd 服务维持运行，控制台只展示状态。</p>
+   ${p7Facts([['最近心跳','2026-05-18 09:30:00'],['采样时间','2026-05-18 09:42:00'],['今日累计在线','9 小时 42 分钟（示例）'],['连续运行','23 天 14 小时（示例）']])}
+   ${p7DetailLink('kg-hang.service','task','查看挂机详情')}
+  </section>
+  <section class="card table-card span-12">
+   <div class="card-head"><div><h2>Timer 列表</h2><p>静态示例快照；下次触发时间不自动倒计时。</p></div>${badge('只读','info')}</div>
+   ${p7Table(['Timer','调度','下次触发','最近结果','详情'],[
+    ['level-daily.timer','每天 00:00','2026-05-19 00:00',badge('05-18 成功 · 示例','success'),p7DetailLink('level-daily.timer','task')],
+    ['apt-daily.timer','系统随机延迟','2026-05-18 18:26（示例）',badge('05-18 成功 · 示例','success'),p7DetailLink('apt-daily.timer','task')],
+    ['logrotate.timer','每天 00:00','2026-05-19 00:00（示例）',badge('05-18 成功 · 示例','success'),p7DetailLink('logrotate.timer','task')],
+    ['fstrim.timer','每周一','2026-05-25 00:14（示例）',badge('05-18 成功 · 示例','success'),p7DetailLink('fstrim.timer','task')]
+   ])}
+  </section>
+  <section class="card span-12">
+   <div class="card-head"><h2>阶段 3 · 受控操作设计</h2>${badge('未授权 / 未实现','unknown')}</div>
+   <p class="secondary">手动触发需另行授权并复用现有 flock；锁冲突返回 status=LOCKED，不并发启动、不计作执行失败。高风险操作的重新认证、二次确认、服务端签名 confirm_token 与审计只保留设计，P0 不提供执行或模拟执行按钮。</p>
+  </section>
+ </div>`;
+}
+
+function settingsPage(){
+ let tokenState='尚未配置';
+ try{if(localStorage.getItem(p7TokenKey))tokenState='本机已保存';}catch(e){tokenState='本机存储不可用';}
+ return p7Head('设置','仅修改当前浏览器的控制台偏好；服务器权限、认证与服务配置只读展示。')+`
+ <div class="grid">
+  <section class="card span-6">
+   <div class="card-head"><h2>控制台范围</h2>${badge('P0 只读','info')}</div>
+   ${p7Facts([['产品名称','甲骨文个人云控制中心'],['当前版本','7 页精简原型 · 假数据'],['服务端连接','未建立'],['当前角色','admin（仅展示假设）'],['管理员 TOTP','强制要求；服务端待实现'],['阶段 3','未授权 / 未实施']])}
+   <p class="small muted" style="margin-top:.75rem">总览布局与本机令牌设置不会授予服务器写权限。此处没有解除冻结、部署授权或认证通过开关。</p>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><div><h2>等级加速 · 本机令牌</h2><p>只保存在当前浏览器；不提交服务器、不进入公开仓库。</p></div>${badge(tokenState,tokenState==='本机已保存'?'success':'unknown')}</div>
+   <p class="small secondary">原型仅演示本机保存，蓝色打开链接不自动携带此令牌。已保存值不回显，不写入 URL、日志或导出内容。</p>
+   <form id="tokenForm" novalidate>
+    <label class="field" for="tokenInput"><span>访问令牌</span><input class="input" type="password" id="tokenInput" name="local_token" autocomplete="off" spellcheck="false" autocapitalize="none" maxlength="4096" placeholder="输入演示令牌" aria-describedby="tokenHelp tokenError"><small id="tokenHelp">最多 4,096 个字符。浏览器存储不是加密保险箱，原型请使用演示值。</small></label>
+    <p id="tokenError" role="status" style="color:var(--danger);margin-bottom:.75rem" hidden></p>
+    <div class="actions"><button class="btn primary" type="submit">${icon('lock')}仅保存到本机</button><button class="btn" type="button" data-action="clear-token">清除本机令牌</button></div>
+   </form>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>总览布局</h2>${badge('本机偏好','info')}</div>
+   <p class="secondary">在总览编辑模块顺序、隐藏或重新添加模块，设置仅保存到当前浏览器。资源、等级加速、应用与近期任务可编辑。</p>
+   <p class="small muted" style="margin-top:.75rem">新增异常区不属于可隐藏模块；无新增异常时不显示该区，已知长期风险保留在网络与安全页。</p>
+   <button class="link" data-page="overview" style="margin-top:.5rem">前往总览 ${icon('arrow')}</button>
+  </section>
+  <section class="card span-6">
+   <div class="card-head"><h2>技术方案与验证</h2>${badge('待实现 / 待验证','unknown')}</div>
+   <div class="list-row"><div class="grow"><strong>Go + React / TypeScript + SQLite</strong><p>Go 服务端承载构建后的前端；SQLite 保存控制台元数据。WAL 一致性、迁移及权限边界待验证。</p></div></div>
+   <div class="list-row"><div class="grow"><strong>复用 Beszel</strong><p>核验 0.21.2 API 端点、鉴权和指标字段，不新增重复采集器；Beszel 保持 MFA，不配置 basic_auth。</p></div></div>
+   <div class="list-row"><div class="grow"><strong>只读接入</strong><p>systemd 双通道、Docker 代理白名单、日志脱敏与断线缺口提示均待验证。原型没有 SSE 或后台轮询。</p></div></div>
+  </section>
+  <section class="card span-12">
+   <div class="card-head"><h2>服务端边界</h2>${badge('设计要求，尚未实施','unknown')}</div>
+   <div class="grid">
+    <div class="span-6"><h3>Docker 只读代理</h3><p class="secondary" style="margin-top:.5rem">前端不直连 Docker socket；Go 业务服务通过专用代理访问。代理按 HTTP 方法、路径与目标白名单放行，校验调用身份，异常时拒绝请求。socket 挂载为只读不等于 Docker API 只读。</p><p class="small muted" style="margin-top:.5rem">Inspect 只投影 id、name、image、state、cpu_pct、memory_bytes、network_mode、ports 等允许字段；不回传原始 JSON、Env、敏感 Mounts 或秘密标签。</p></div>
+    <div class="span-6"><h3>认证、权限与审计</h3><p class="secondary" style="margin-top:.5rem">服务端强制管理员 TOTP、最小权限与会话鉴权；会话 Cookie 设置 HttpOnly、Secure、SameSite，修改请求校验 CSRF。敏感文件即使管理员也不可直接读取。</p><p class="small muted" style="margin-top:.5rem">禁止任意命令接口。审计保存 actor_id、action、target_id、params_digest、request_id、result、created_at；令牌和秘密内容不落日志。</p></div>
+   </div>
+  </section>
+  <section class="card span-12">
+   <div class="card-head"><h2>阶段 3 · 授权后才实施受控操作</h2>${badge('未授权','unknown')}</div>
+   <p class="secondary">P0 仅只读接入与控制台内部设置。重启、停止、删除、手动触发等操作必须逐项获得阶段 3 授权，完成权限、审计和恢复验证后才能实现；当前没有可用操作入口。</p>
+   <p class="small secondary" style="margin-top:.75rem">高风险操作需重新认证、展示目标与影响并二次确认。confirm_token 由服务端签名，绑定 user_id、action、target_id、params_digest、jti、expires_at；有效期不超过 60 秒，由执行端验签并原子消费一次。过期、参数变化或重复消费均拒绝，不能信任浏览器按钮状态。</p>
+  </section>
+  <section class="card span-12">
+   <div class="card-head"><h2>未授权事项</h2>${badge('均未部署','unknown')}</div>
+   <p class="secondary">Uptime Kuma、Homepage、Restic、Cockpit 未授权、未部署，不计入运行服务。</p>
+   <p class="small muted" style="margin-top:.75rem">文件、备份等取得真实授权后再加入；未来如开放上传，须限制类型和大小、隔离存放、禁止执行与自动解压，并阻断敏感路径覆盖。</p>
+  </section>
+ </div>`;
+}
+
+const pages={overview:overviewPage,apps:appsPage,docker:dockerPage,system:systemPage,network:networkPage,tasks:tasksPage,settings:settingsPage};
+
+const p7LayoutKey='oracle-cloud.overview-layout.v1';
+const p7TokenKey='oracle-cloud.level-token.v1';
+const p7State={editing:false,layout:{order:[],hidden:[]},modules:[],modalReturn:null,detail:null,toastTimers:new WeakMap()};
+const p7NewAnomalies=[];
+const p7Mobile=matchMedia('(max-width:768px)');
+
+function p7Escape(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function p7Head(title,subtitle){
+ return `<div class="page-head"><div><h1 id="pageTitle" tabindex="-1">${p7Escape(title)}</h1><p>${p7Escape(subtitle)}</p></div>${badge('只读原型 · 假数据','info')}</div>`;
+}
+function p7Facts(rows){
+ return `<dl class="detail-list">${rows.map(([key,value])=>`<div><dt>${p7Escape(key)}</dt><dd>${p7Escape(value)}</dd></div>`).join('')}</dl>`;
+}
+function p7Meter(value,label){
+ const n=Math.max(0,Math.min(100,Number(value)||0));
+ return `<div class="progress" role="progressbar" aria-label="${p7Escape(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${n}"><span style="width:${n}%"></span></div>`;
+}
+function p7Table(headers,rows){
+ return `<div class="table-wrap"><table class="responsive-table"><thead><tr>${headers.map(h=>`<th scope="col">${p7Escape(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((value,i)=>`<td data-label="${p7Escape(headers[i])}">${value}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function p7DetailLink(name,kind,label='查看详情'){
+ return `<button class="link" type="button" data-p7-detail="${p7Escape(name)}" data-kind="${p7Escape(kind)}">${p7Escape(label)} ${icon('arrow')}</button>`;
+}
+function p7ReadLayout(){
+ try{
+  const value=JSON.parse(localStorage.getItem(p7LayoutKey)||'null');
+  if(value&&Array.isArray(value.order)&&Array.isArray(value.hidden)){
+   p7State.layout={order:[...new Set(value.order.filter(x=>typeof x==='string'))],hidden:[...new Set(value.hidden.filter(x=>typeof x==='string'))]};
+  }
+ }catch(e){p7State.layout={order:[],hidden:[]};}
+}
+function p7SaveLayout(){
+ try{localStorage.setItem(p7LayoutKey,JSON.stringify(p7State.layout));}
+ catch(e){toast('浏览器存储不可用，布局仅在本次会话生效。');}
+}
+
+function renderPage(focus=false){
+ if(!Object.prototype.hasOwnProperty.call(pages,currentPage))currentPage='overview';
+ const main=$('#main');
+ main.innerHTML=`<div class="page">${pages[currentPage]()}<footer class="footnote"><span>${icon('eye')} 本地交互原型 · 假数据 · 不连接服务器</span><span>示例快照 2026-05-18 09:42 · Asia/Singapore</span></footer></div>`;
+ const title=navItems.find(item=>item[0]===currentPage)?.[1]||'总览';
+ document.title='甲骨文个人云控制中心';
+ main.setAttribute('aria-label',title);
+ document.querySelectorAll('#nav [data-page]').forEach(button=>{
+  const active=button.dataset.page===currentPage;
+  button.classList.toggle('active',active);
+  if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+ });
+ if($('#crumb'))$('#crumb').textContent=title;
+ if(currentPage==='overview'){
+  p7PrepareOverview();
+  p7ApplyLayout();
+ }
+ if(focus){
+  const heading=main.querySelector('h1');
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+  else main.focus({preventScroll:true});
+ }
+}
+function navigate(page){
+ if(!Object.prototype.hasOwnProperty.call(pages,page))return;
+ if($('#modalOverlay')&&!$('#modalOverlay').hidden)p7CloseModal(false);
+ p7SetDrawer(false,false);
+ currentPage=page;
+ renderPage(true);
+ $('#main').scrollTop=0;
+}
+function p7RenderNavigation(){
+ $('#nav').innerHTML=navItems.map(([id,label,symbol])=>`<button type="button" data-page="${id}">${icon(symbol)}<span>${p7Escape(label)}</span></button>`).join('');
+}
+
+function p7SetDrawer(open,restore=true){
+ const sidebar=$('#sidebar'),workspace=$('#workspace'),trigger=$('#drawerOpen'),mask=$('#drawerMask');
+ if(!sidebar)return;
+ const expanded=Boolean(open&&p7Mobile.matches);
+ if(!expanded&&sidebar.contains(document.activeElement)&&!restore)document.activeElement.blur();
+ sidebar.classList.toggle('open',expanded);
+ if(mask){mask.classList.toggle('open',expanded);mask.setAttribute('aria-hidden','true');}
+ if(trigger)trigger.setAttribute('aria-expanded',String(expanded));
+ if(workspace)workspace.inert=expanded;
+ if(expanded){
+  sidebar.inert=false;
+  sidebar.setAttribute('role','dialog');
+  sidebar.setAttribute('aria-modal','true');
+  ($('#drawerClose')||sidebar.querySelector('button'))?.focus();
+ }else{
+  sidebar.removeAttribute('role');sidebar.removeAttribute('aria-modal');
+  if(restore&&p7Mobile.matches)trigger?.focus({preventScroll:true});
+  sidebar.inert=p7Mobile.matches;
+ }
+}
+
+function p7PrepareOverview(){
+ const page=$('#main .page');
+ const pageHead=page.querySelector('.page-head');
+ if(pageHead&&!page.querySelector('[data-action="edit-layout"]')){
+  const button=document.createElement('button');button.className='btn';button.type='button';button.dataset.action='edit-layout';pageHead.append(button);
+ }
+ page.querySelectorAll('[data-action="edit-layout"]').forEach(button=>{
+  button.innerHTML=icon(p7State.editing?'check':'edit')+(p7State.editing?'完成编辑':'编辑布局');
+  button.setAttribute('aria-pressed',String(p7State.editing));
+ });
+ if(p7NewAnomalies.length){
+  const region=document.createElement('section');region.className='notice';region.dataset.p7Required='true';region.setAttribute('aria-label','新增异常，不可隐藏');
+  region.innerHTML=`${icon('warn')}<div class="notice-body"><strong>新增异常 · ${p7NewAnomalies.length} 项 · 不可隐藏</strong>${p7NewAnomalies.map(item=>`<p>${p7Escape(item)}</p>`).join('')}<button class="link" data-page="network">查看网络与安全 ${icon('arrow')}</button></div>`;
+  if(pageHead)pageHead.after(region);else page.append(region);
+ }
+ const grid=page.querySelector('#overviewGrid')||page.querySelector('.grid');
+ p7State.modules=[];
+ if(!grid)return;
+ grid.id='overviewGrid';
+ [...grid.children].filter(el=>el.classList.contains('card')||el.classList.contains('module')).forEach((element,index)=>{
+  const key=element.dataset.module||element.dataset.moduleId||element.id||`overview-module-${index}`;
+  const name=element.getAttribute('aria-label')||element.querySelector('h2')?.textContent.trim()||`模块 ${index+1}`;
+  const required=element.dataset.p7Required==='true'||element.dataset.required==='true'||element.dataset.locked==='true'||/异常|告警|安全异常/.test(name);
+  element.dataset.p7Module=key;element.classList.add('module');
+  if(required){element.dataset.p7Required='true';element.hidden=false;element.querySelectorAll('.edit-tools').forEach(node=>node.remove());}
+  p7State.modules.push({key,name,element,required,index});
+ });
+ const allowed=new Set(p7State.modules.filter(m=>!m.required).map(m=>m.key));
+ p7State.layout.hidden=p7State.layout.hidden.filter(key=>allowed.has(key));
+}
+function p7ApplyLayout(){
+ if(currentPage!=='overview')return;
+ const grid=$('#overviewGrid');
+ if(!grid)return;
+ $('#p7LayoutEditor')?.remove();
+ grid.classList.toggle('editing',p7State.editing);
+ const modules=p7State.modules;
+ const ordered=[...modules.filter(m=>m.required),...modules.filter(m=>!m.required).sort((a,b)=>{
+  const ai=p7State.layout.order.indexOf(a.key),bi=p7State.layout.order.indexOf(b.key);
+  return (ai<0?10000+a.index:ai)-(bi<0?10000+b.index:bi);
+ })];
+ const visible=ordered.filter(m=>!m.required&&!p7State.layout.hidden.includes(m.key));
+ ordered.forEach(module=>{
+  const element=module.element;
+  grid.append(element);
+  element.hidden=!module.required&&p7State.layout.hidden.includes(module.key);
+  element.style.display=element.hidden?'none':'';
+  element.querySelectorAll('.edit-tools').forEach(node=>node.remove());
+  if(!p7State.editing||module.required||element.hidden)return;
+  const index=visible.indexOf(module),tools=document.createElement('div');tools.className='edit-tools';
+  tools.innerHTML=`<span>${p7Escape(module.name)}</span><button class="icon-btn" data-p7-move="${p7Escape(module.key)}" data-step="-1" aria-label="上移${p7Escape(module.name)}" ${index===0?'disabled':''}>${icon('up')}</button><button class="icon-btn" data-p7-move="${p7Escape(module.key)}" data-step="1" aria-label="下移${p7Escape(module.name)}" ${index===visible.length-1?'disabled':''}>${icon('down')}</button><button class="btn" data-p7-hide="${p7Escape(module.key)}">隐藏</button>`;
+  element.prepend(tools);
+ });
+ if(p7State.editing){
+  const panel=document.createElement('section');panel.id='p7LayoutEditor';panel.className='editor-panel';panel.setAttribute('aria-label','总览布局编辑');
+  const hidden=modules.filter(m=>!m.required&&p7State.layout.hidden.includes(m.key));
+  panel.innerHTML=`<div class="row-top"><strong>编辑总览布局</strong><button class="btn" data-action="restore-layout">${icon('refresh')}恢复默认</button></div><p style="margin-top:.75rem">顺序与隐藏状态仅保存在本机。新增异常区出现时固定显示，不可隐藏。</p><div class="actions">${hidden.length?hidden.map(m=>`<button class="btn" data-p7-add="${p7Escape(m.key)}">${icon('plus')}添加 ${p7Escape(m.name)}</button>`).join(''):'<span class="small muted">全部模块已显示。</span>'}</div>`;
+  grid.before(panel);
+ }
+}
+function p7ChangeLayout(kind,key,step=0){
+ const module=p7State.modules.find(m=>m.key===key);
+ if(kind!=='reset'&&(!module||module.required))return;
+ const main=$('#main'),scroll=main.scrollTop;
+ if(kind==='reset')p7State.layout={order:[],hidden:[]};
+ if(kind==='hide')p7State.layout.hidden=[...new Set([...p7State.layout.hidden,key])];
+ if(kind==='add')p7State.layout.hidden=p7State.layout.hidden.filter(item=>item!==key);
+ if(kind==='move'){
+  const all=[...$('#overviewGrid').children].map(el=>el.dataset.p7Module).filter(id=>p7State.modules.some(m=>m.key===id&&!m.required));
+  const visible=all.filter(id=>!p7State.layout.hidden.includes(id));
+  const target=visible[visible.indexOf(key)+step];
+  if(!target)return;
+  const a=all.indexOf(key),b=all.indexOf(target);[all[a],all[b]]=[all[b],all[a]];p7State.layout.order=all;
+ }
+ p7SaveLayout();p7ApplyLayout();main.scrollTop=scroll;
+ const target=kind==='move'?module.element.querySelector('.edit-tools button:not(:disabled)'):$('#p7LayoutEditor [data-action="restore-layout"]');
+ target?.focus({preventScroll:true});
+ toast(kind==='reset'?'已恢复默认布局。':kind==='hide'?'模块已隐藏，可在编辑区重新添加。':kind==='add'?'模块已重新添加。':'模块顺序已更新。');
+}
+
+function p7EnsureModal(){
+ if($('#modalOverlay'))return;
+ const overlay=document.createElement('div');overlay.id='modalOverlay';overlay.className='modal-overlay';overlay.hidden=true;
+ overlay.innerHTML=`<section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><div class="modal-head"><h2 id="modalTitle"></h2><button class="icon-btn" id="modalClose" aria-label="关闭详情">${icon('close')}</button></div><div class="modal-body" id="modalBody"></div><div class="modal-foot" id="modalFoot"></div></section>`;
+ document.body.append(overlay);
+}
+function p7OpenModal(title,body){
+ p7EnsureModal();
+ if($('#modalOverlay').hidden)p7State.modalReturn=document.activeElement;
+ p7SetDrawer(false,false);
+ $('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;
+ $('#modalFoot').innerHTML='<button class="btn" data-action="modal-cancel">关闭</button>';
+ $('#modalOverlay').hidden=false;
+ if($('#app'))$('#app').inert=true;
+ $('#modalBody').scrollTop=0;
+ $('#modalClose').focus({preventScroll:true});
+}
+function p7CloseModal(restore=true){
+ if(!$('#modalOverlay')||$('#modalOverlay').hidden)return;
+ $('#modalOverlay').hidden=true;
+ if($('#app'))$('#app').inert=false;
+ p7State.detail=null;
+ if(restore&&p7State.modalReturn?.isConnected&&!p7State.modalReturn.closest('[inert]'))p7State.modalReturn.focus({preventScroll:true});
+}
+
+function p7GetDetail(name,kind){
+ const planned=['Uptime Kuma','Homepage','Restic','Cockpit'].includes(name);
+ const container=typeof containers!=='undefined'&&Array.isArray(containers)?containers.find(item=>item.name===name||item.name?.toLowerCase()===name.toLowerCase()):null;
+ const task=/level-daily|kg-hang|\.timer$/.test(name);
+ const stopped=name==='rpcbind.service';
+ const baseline={vaultwarden:'127.0.0.1:8080 → 80',beszel:'127.0.0.1:8090 → 8090','beszel-agent':'127.0.0.1:45876 · host','sing-box':'127.0.0.1:3001 → 3000',caddy:'host · 80/443 TCP、443 UDP','kg-api':'127.0.0.1:3000 → 3000','kg-panel':'127.0.0.1:3010 → 80','wyy-panel':'127.0.0.1:3011 → 80','bili-panel':'127.0.0.1:3012 → 80','music-panel':'127.0.0.1:3013 → 80'};
+ const fields=[['名称',name],['类型',kind==='docker'?'Docker 容器':kind==='system'?'系统 / systemd':kind==='task'?'任务':'应用'],['数据来源','脱敏静态示例，不连接服务器'],['状态',planned?'未授权 / 未部署':stopped?'已停止并禁用':name.endsWith('.timer')?'等待下次触发（示例）':name==='level-daily.service'?'上次成功，当前不运行（示例）':'运行正常（示例）']];
+ if(container){
+  fields.push(['ID 摘要',container.id||'未提供'],['镜像',container.image||'未提供'],['CPU',container.cpu||'未提供'],['内存',container.memory||'未提供']);
+ }
+ const port=baseline[name.toLowerCase()];if(port)fields.push(['端口基线',port]);
+ if(name.includes('Beszel')||/beszel/.test(name))fields.push(['认证','Beszel 仅 MFA；不配置 basic_auth'],['访问边界','Hub / Agent 仅回环；公网反代可达性未知']);
+ if(task)fields.push(['调度与并发','现有 timer / systemd；顺序任务复用 flock']);
+ let logRows=[];
+ if(!planned){
+  if(name==='level-daily.service'||name==='level-daily.timer')logRows=[['00:00:01','INFO','level-daily','示例：获得 flock，开始 kg → wyy → bili。'],['00:05:34','INFO','level-daily','示例：网易云任务完成；cookie=[REDACTED]。'],['00:07:42','INFO','level-daily','示例：3 / 3 完成；exit_code=0；elapsed_seconds=461。']];
+  else if(name==='kg-hang.service')logRows=[['09:30:00','INFO','kg-hang','示例：心跳正常；Authorization=[REDACTED]。']];
+  else if(stopped)logRows=[['09:35:02','INFO','baseline','示例：登记 rpcbind 已停止并禁用；未执行变更。']];
+  else if(name.endsWith('.timer'))logRows=[];
+  else logRows=[['09:42:00','INFO',name,'示例：状态快照读取完成；账号、cookie 与令牌路径已脱敏。']];
+ }
+ return {name,planned,fields,logRows};
+}
+function p7ShowDetail(name,kind='app',initialTab='summary'){
+ const detail=p7GetDetail(String(name).slice(0,160),kind);p7State.detail=detail;
+ p7OpenModal(detail.name+' · 只读详情',`
+  <p class="small secondary">${detail.planned?'未授权、未部署，无运行指标或日志。':'脱敏静态示例，不读取服务器配置或原始 Inspect JSON。'}</p>
+  <div class="segment" role="tablist" aria-label="详情页签" style="margin-top:1rem">
+   ${[['summary','概况'],['logs','日志'],['config','字段与边界']].map(([key,label])=>`<button type="button" role="tab" id="p7-tab-${key}" data-detail-tab="${key}" aria-controls="p7-detail-panel" aria-selected="false" tabindex="-1">${label}</button>`).join('')}
+  </div>
+  <div id="p7-detail-panel" role="tabpanel" tabindex="0" style="margin-top:1rem;overflow-wrap:anywhere"></div>`);
+ p7State.detail=detail;
+ p7SelectDetailTab(initialTab);
+}
+function p7SelectDetailTab(tab,focus=false){
+ const detail=p7State.detail,panel=$('#p7-detail-panel');
+ if(!detail||!panel)return;
+ if(!['summary','logs','config'].includes(tab))tab='summary';
+ document.querySelectorAll('#modalBody [data-detail-tab]').forEach(button=>{
+  const active=button.dataset.detailTab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;
+  if(active&&focus)button.focus();
+ });
+ panel.setAttribute('aria-labelledby','p7-tab-'+tab);
+ if(tab==='summary')panel.innerHTML=p7Facts(detail.fields);
+ if(tab==='logs')panel.innerHTML=`<p class="small muted" style="margin-bottom:.75rem">2026-05-18 · Asia/Singapore · 静态示例 ${detail.logRows.length} 条 · 非实时流，不代表完整日志。</p>${detail.logRows.length?`<div class="log-list">${detail.logRows.map(([time,level,source,message])=>`<div class="log-row"><time>${p7Escape(time)}</time>${badge(level,'info')}<span class="source">${p7Escape(source)}</span><span class="message">${p7Escape(message)}</span></div>`).join('')}</div>`:'<div class="empty">'+(detail.planned?'未部署，无运行日志。':'此目标未提供日志样例；没有读取真实日志。')+'</div>'}`;
+ if(tab==='config')panel.innerHTML=`<div class="notice neutral"><div class="notice-body"><strong>仅字段白名单投影</strong><p>允许展示名称、状态、镜像、端口与脱敏指标。秘密、环境变量原文、敏感挂载路径及原始 Inspect JSON 不返回前端。</p></div></div><p class="small secondary">阶段 3 未授权。当前没有修改配置、执行命令、重新认证或确认操作接口。</p>`;
+}
+
+function toast(message,error=false){
+ let root=$('#toasts');
+ if(!root){root=document.createElement('div');root.id='toasts';root.className='toasts';root.setAttribute('aria-live','polite');root.setAttribute('aria-relevant','additions');document.body.append(root);}
+ if(root.children.length>=3){const first=root.firstElementChild;clearTimeout(p7State.toastTimers.get(first));first.remove();}
+ const element=document.createElement('div');element.className='toast';element.setAttribute('role',error?'alert':'status');
+ if(error)element.style.borderLeftColor='var(--danger)';
+ element.innerHTML=`${icon(error?'warn':'check')}<span>${p7Escape(message)}</span><button class="icon-btn" type="button" aria-label="关闭提示">${icon('close')}</button>`;
+ const remove=()=>{clearTimeout(p7State.toastTimers.get(element));element.remove();};
+ const pause=()=>clearTimeout(p7State.toastTimers.get(element));
+ const resume=()=>{pause();if(!error&&!element.matches(':hover')&&!element.contains(document.activeElement))p7State.toastTimers.set(element,setTimeout(remove,6000));};
+ element.querySelector('button').onclick=remove;element.addEventListener('mouseenter',pause);element.addEventListener('mouseleave',resume);element.addEventListener('focusin',pause);element.addEventListener('focusout',()=>setTimeout(resume,0));
+ root.append(element);resume();
+}
+
+function p7TrapFocus(event,root){
+ const targets=[...root.querySelectorAll('button:not(:disabled),a[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex="0"]')].filter(el=>!el.closest('[hidden],[inert]')&&el.getClientRects().length);
+ if(!targets.length)return;
+ const first=targets[0],last=targets[targets.length-1];
+ if(event.shiftKey&&(document.activeElement===first||!root.contains(document.activeElement))){event.preventDefault();last.focus();}
+ else if(!event.shiftKey&&(document.activeElement===last||!root.contains(document.activeElement))){event.preventDefault();first.focus();}
+}
+
+document.addEventListener('click',event=>{
+ const button=event.target.closest('button,[data-page]');
+ if(!button||button.disabled)return;
+ if(button.id==='drawerOpen'){p7SetDrawer(true);return;}
+ if(button.id==='drawerClose'){p7SetDrawer(false);return;}
+ if(button.id==='modalClose'||button.dataset.action==='modal-cancel'){p7CloseModal();return;}
+ if(button.id==='userMenu'){
+  p7OpenModal('用户菜单',`${badge('本地原型会话','info')}${p7Facts([['角色','admin（仅展示假设）'],['真实认证','未接入'],['管理员 TOTP','强制要求；尚未实现'],['服务端会话','未建立，无登录 Cookie']])}<button class="link" data-page="settings">查看控制台设置 ${icon('arrow')}</button>`);return;
+ }
+ if(button.dataset.page){event.preventDefault();navigate(button.dataset.page);return;}
+ if(button.dataset.detailTab){p7SelectDetailTab(button.dataset.detailTab);return;}
+ if(button.dataset.p7Detail){p7ShowDetail(button.dataset.p7Detail,button.dataset.kind||'app',button.dataset.initialTab||'summary');return;}
+ if(button.dataset.container){p7ShowDetail(button.dataset.container,'docker');return;}
+ if(button.dataset.detail){p7ShowDetail(button.dataset.detail,'app');return;}
+ if(button.dataset.task){p7ShowDetail(button.dataset.task,'task');return;}
+ if(button.dataset.p7Move){p7ChangeLayout('move',button.dataset.p7Move,Number(button.dataset.step));return;}
+ if(button.dataset.p7Hide){p7ChangeLayout('hide',button.dataset.p7Hide);return;}
+ if(button.dataset.p7Add){p7ChangeLayout('add',button.dataset.p7Add);return;}
+ const action=button.dataset.action;
+ if(action==='edit-layout'){
+  p7State.editing=!p7State.editing;
+  button.innerHTML=icon(p7State.editing?'check':'edit')+(p7State.editing?'完成编辑':'编辑布局');button.setAttribute('aria-pressed',String(p7State.editing));
+  p7ApplyLayout();return;
+ }
+ if(action==='restore-layout'){p7ChangeLayout('reset');return;}
+ if(action==='level-access'){navigate('settings');$('#tokenInput')?.focus({preventScroll:true});return;}
+ if(action==='clear-token'){
+  try{localStorage.removeItem(p7TokenKey);renderPage();$('#tokenInput')?.focus({preventScroll:true});toast('已清除当前浏览器保存的等级加速令牌。');}
+  catch(e){toast('浏览器存储不可用，无法确认清除结果。',true);}
+  return;
+ }
+ if(action==='refresh'){toast('当前是 2026-05-18 09:42 的静态示例快照，没有发起服务器请求。');return;}
+ if(action==='discovery'){
+  p7OpenModal('只读资产来源',`${p7Facts([['Docker / Compose','专用代理；方法、路径与目标白名单'],['systemd / timer','user / system D-Bus 分离'],['端口与站点','受限元数据与统一端口基线'],['去重字段','source + stable_target_id'],['当前状态','未执行自动发现，均为静态示例']])}`);return;
+ }
+ if(action==='dbus'){
+  p7OpenModal('systemd 双通道', '<p>user 服务通过用户 D-Bus；system 单元通过受限服务端代理。按目标白名单与调用者权限读取，不开放任意命令接口。</p><p class="small muted">权限隔离尚未验证；阶段 3 未授权。</p>');return;
+ }
+ if(button.dataset.range){
+  if(typeof chartRange!=='undefined'&&typeof trendCard==='function'){
+   chartRange=button.dataset.range==='1h'?'1h':'24h';
+   const scroll=$('#main').scrollTop;renderPage();$('#main').scrollTop=scroll;
+   [...document.querySelectorAll('[data-range]')].find(el=>el.dataset.range===chartRange)?.focus({preventScroll:true});
+  }else toast('时间范围仅用于静态示例展示，未连接指标服务。');
+ }
+});
+
+document.addEventListener('submit',event=>{
+ if(event.target.id!=='tokenForm')return;
+ event.preventDefault();
+ const input=$('#tokenInput'),error=$('#tokenError');
+ const value=input.value.trim();
+ if(!value||value.length>4096){
+  error.hidden=false;error.textContent=!value?'请输入演示令牌。':'令牌最多 4,096 个字符。';input.setAttribute('aria-invalid','true');input.focus();return;
+ }
+ try{
+  localStorage.setItem(p7TokenKey,value);input.value='';renderPage();$('#tokenInput')?.focus({preventScroll:true});toast('令牌仅保存到本机浏览器，未发送请求或写入 URL、日志。');
+ }catch(e){error.hidden=false;error.textContent='浏览器存储不可用，令牌未保存。';input.setAttribute('aria-invalid','true');}
+});
+document.addEventListener('input',event=>{
+ if(event.target.id==='tokenInput'){
+  event.target.removeAttribute('aria-invalid');const error=$('#tokenError');if(error){error.hidden=true;error.textContent='';}
+ }
+});
+document.addEventListener('change',event=>{
+ if(event.target.id==='pageSize')toast('当前共 10 个示例容器，已全部展示。');
+});
+document.addEventListener('keydown',event=>{
+ const modal=$('#modalOverlay'),modalOpen=modal&&!modal.hidden,drawerOpen=$('#sidebar')?.classList.contains('open');
+ if(event.key==='Escape'){
+  if(modalOpen){event.preventDefault();p7CloseModal();}
+  else if(drawerOpen){event.preventDefault();p7SetDrawer(false);}
+  return;
+ }
+ const tab=event.target.closest('[data-detail-tab]');
+ if(tab&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+  const tabs=[...document.querySelectorAll('#modalBody [data-detail-tab]')],index=tabs.indexOf(tab);
+  let next=index;
+  if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;
+  if(event.key==='ArrowRight')next=(index+1)%tabs.length;
+  if(event.key==='Home')next=0;
+  if(event.key==='End')next=tabs.length-1;
+  event.preventDefault();p7SelectDetailTab(tabs[next].dataset.detailTab,true);return;
+ }
+ if(event.key==='Tab'){
+  if(modalOpen)p7TrapFocus(event,modal);
+  else if(drawerOpen)p7TrapFocus(event,$('#sidebar'));
+ }
+});
+
+function p7Initialize(){
+ p7ReadLayout();p7EnsureModal();
+ if(!document.getElementById('i-gear')){
+  const defs=document.querySelector('svg.sprite defs');
+  if(defs){
+   const symbol=document.createElementNS('http://www.w3.org/2000/svg','symbol');symbol.id='i-gear';symbol.setAttribute('viewBox','0 0 24 24');
+   symbol.innerHTML='<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="white"/><circle cx="15" cy="17" r="3" fill="white"/>';defs.append(symbol);
+  }
+ }
+ const brand=document.querySelector('.brand strong');
+ if(brand){brand.innerHTML='甲骨文个人云<br>控制中心';brand.style.whiteSpace='normal';brand.style.lineHeight='1.3';}
+ const subtitle=document.querySelector('.brand small');
+ if(subtitle){subtitle.textContent='P0 只读 · 精简原型';subtitle.style.whiteSpace='normal';}
+ document.querySelectorAll('.topbar .search,.topbar .breadcrumb').forEach(node=>node.remove());
+ const health=document.querySelector('.topbar .health');
+ if(health){health.className='badge success health';health.innerHTML=icon('check')+'运行正常 · 示例';health.setAttribute('aria-label','示例运行健康状态，不代表公网安全已验证');}
+ const user=$('#userMenu');if(user){user.setAttribute('aria-label','打开用户菜单');user.setAttribute('aria-haspopup','dialog');}
+ $('#main').style.overflowX='hidden';
+ p7RenderNavigation();
+ $('#drawerMask')?.addEventListener('click',()=>p7SetDrawer(false));
+ $('#modalOverlay').addEventListener('click',event=>{if(event.target===$('#modalOverlay'))p7CloseModal();});
+ p7Mobile.addEventListener('change',()=>p7SetDrawer(false,false));
+ p7SetDrawer(false,false);
+ renderPage();
+}
+p7Initialize();
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+# 环境与密钥（保留示例）
+.env
+.env.*
+!.env.example
+
+# Node / 前端
+node_modules/
+web/node_modules/
+web/dist/
+npm-debug.log*
+
+# Go / 后端
+/backend/bin/
+*.test
+*.out
+coverage.out
+
+# 控制台内部数据与日志（SQLite、审计等不入库）
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+logs/
+*.log
+
+# 构建产物与临时文件
+build/
+dist/
+.tmp/
+tmp/
+
+# 编辑器与系统文件
+.DS_Store
+.idea/
+.vscode/
