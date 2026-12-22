@@ -39,6 +39,7 @@ func (m *MockCollector) Metrics() Metrics {
 		ObservedAt:        time.Now().UTC().Format(time.RFC3339),
 		Source:            m.Source(),
 		Freshness:         m.Freshness(),
+		Mock:              true,
 		Trend:             trend,
 	}
 }
@@ -254,6 +255,8 @@ func (m *MockCollector) TaskRuns() []map[string]any {
 func (m *MockCollector) LevelGrind() LevelGrind {
 	return LevelGrind{
 		PanelURL: "",
+		Mock:     true,
+		Mode:     "mock",
 		Services: []LevelService{
 			{Key: "kg", Name: "酷狗音乐", Level: 10, NextLevel: 11, ProgressPercent: 80, Detail: "距 11 级还需约 39,707 分钟", Status: "running"},
 			{Key: "wyy", Name: "网易云音乐", Level: 7, NextLevel: 8, ProgressPercent: 56, Detail: "本级进度正常", Status: "running"},
@@ -266,6 +269,6 @@ func (m *MockCollector) Anomalies() []map[string]any { return []map[string]any{}
 
 func (m *MockCollector) DataSources() []map[string]any {
 	return []map[string]any{
-		{"name": "mock", "status": "ok", "freshness": "fresh", "observed_at": m.observedAt, "source": "mock"},
+		{"name": "mock", "status": "ok", "freshness": "fresh", "observed_at": m.observedAt, "source": "mock", "mock": true},
 	}
 }

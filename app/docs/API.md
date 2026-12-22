@@ -7,7 +7,7 @@
 - **骨架·P0**：P0 范围内接口（只读查询或控制台内部写入），已按设计定义，本地联调已验证主要 GET 端点与登录流程（mock 模式）；real 采集为骨架。
 - **禁用·阶段3未授权**：受控操作未获授权；即使代码中存在定义，服务端能力开关必须返回 `READ_ONLY` 或 `CAPABILITY_DISABLED`，前端不展示可用按钮。
 - **禁用·P0未开放**：设计中有定义但 P0 页面/能力不开放（如业务元数据编辑、重新发现、立即探测），同样由服务端拒绝。
-- **已实现**：联调验收后逐项改标；当前无端点标为已实现。
+- **已实现**：2026-12-22 real 只读采集接入后，下列端点在 `COLLECTOR_MODE=real` 下返回真实数据：`/metrics`（/proc）、`/overview`、`/apps`、`/assets`、Docker 列表与单容器详情（socket 白名单 GET+投影）、`/system/host|units|timers`（system+user 双通道）、`/network/listeners|sites|certificates|exposures`、`/security/findings|baselines`、登录两步 TOTP（`/auth/login`→`/auth/totp/verify`）。`/tasks`、`/task-runs`、`/settings` 保持 mock，信封与行均标 `mock:true`。采集失败返回空列表 + 信封 `error_code`，不造假。
 
 权限：`V` viewer 只读、`O` operator（仅明确授权的枚举动作）、`A` admin，`A ≥ O ≥ V`；`P` 初始化/TOTP 绑定期受限临时会话；`—` 无需普通登录会话，但须对应初始化保护机制。
 
@@ -38,7 +38,7 @@
 | POST | `/auth/password` | A | 是 | 骨架·P0 | 需近期重新认证；成功后吊销旧会话并审计 |
 | GET | `/capabilities` | V | 否 | 骨架·P0 | 当前有效能力（服务端∩agent∩角色∩阶段∩非冻结） |
 | GET | `/overview` | V | 否 | 骨架·P0 | 总览聚合；新增异常单独标识 |
-| GET | `/metrics` | V | 否 | 骨架·P0 | Beszel 适配后的资源指标 |
+| GET | `/metrics` | V | 否 | 已实现 | /proc+statfs 资源指标（Beszel API 需登录+MFA 待绑，不存密码抓取） |
 | GET | `/preferences/dashboard` | V | 否 | 骨架·P0 | 总览模块布局 |
 | PUT | `/preferences/dashboard` | V | 否 | 骨架·P0 | 改本账户布局，用 revision 并发校验 |
 | GET | `/operations/{id}` | O | 否 | 禁用·阶段3未授权 | 阶段3授权后查操作结果 |
@@ -59,15 +59,15 @@
 
 | 方法 | 路径 | 权限 | 状态 | 说明 |
 |---|---|---:|---|---|
-| GET | `/docker/containers` | V | 骨架·P0 | 容器安全字段投影 |
-| GET | `/docker/containers/{id}` | V | 骨架·P0 | 容器详情，不返回原始 Inspect |
+| GET | `/docker/containers` | V | 已实现 | socket 白名单 GET，容器名/镜像/状态/健康/端口/Compose 标签投影 |
+| GET | `/docker/containers/{id}` | V | 已实现 | 容器详情白名单投影，不返回原始 Inspect |
 | GET | `/docker/projects` | V | 骨架·P0 | Compose 项目安全元数据 |
 | GET | `/docker/images` | V | 骨架·P0 | 镜像元数据 |
 | GET | `/docker/networks` | V | 骨架·P0 | Docker 网络元数据 |
 | GET | `/docker/volumes` | V | 骨架·P0 | 卷元数据，不浏览卷内容 |
 | POST | `/docker/containers/{id}/actions` | O | 禁用·阶段3未授权 | 仅 `start/stop/restart` 枚举，须 confirm_token；P0 必须禁用 |
 
-Inspect 投影只允许：容器 ID 摘要、名称、状态、health 状态、镜像标识、已审计标签子集、发布端口安全摘要、网络关联安全摘要、所属应用映射字段。禁止返回原始 Docker JSON、Env、完整命令参数、原始挂载源路径、完整 labels。读取经专用受限 Proxy（白名单+投影），后端不持有 docker.sock。
+Inspect 投影只允许：容器 ID 摘要、名称、状态、health 状态、镜像标识、已审计标签子集、发布端口安全摘要、网络关联安全摘要、所属应用映射字段。禁止返回原始 Docker JSON、Env、完整命令参数、原始挂载源路径、完整 labels。读取经 daemon unix socket 白名单 GET + 字段投影（或 DOCKER_PROXY_URL 只读代理，优先）；注意 socket 挂载 :ro 不等于只读，能写 socket 等价 root。
 
 ## 系统（7.2）
 

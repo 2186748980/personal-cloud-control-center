@@ -46,7 +46,15 @@ export function NetworkPage() {
   const [tab, setTab] = useState(tabs[0].id);
   const active = tabs.find((item) => item.id === tab) ?? tabs[0];
   const { data, error, loading, reload } = useFetch(active.path, [tab]);
-  const items = rowsOf(data, 'items', 'data', tab);
+  const certs = useFetch(tab === 'sites' ? '/network/certificates' : null, [tab]);
+  const certByDomain = new Map(
+    rowsOf(certs.data, 'items', 'data').map((row) => [String(field(row, 'domain')), row]),
+  );
+  const items = rowsOf(data, 'items', 'data', tab).map((row) =>
+    tab === 'sites'
+      ? { ...row, expires_at: field(row, 'expires_at') ?? certByDomain.get(String(field(row, 'domain')))?.expires_at }
+      : row,
+  );
 
   const listenerColumns = [
     {
@@ -59,7 +67,7 @@ export function NetworkPage() {
       ),
     },
     { key: 'protocol', title: '协议', render: (row: Row) => text(field(row, 'protocol')) },
-    { key: 'family', title: '地址族', render: (row: Row) => text(field(row, 'family')) },
+    { key: 'exposure', title: '绑定范围', render: (row: Row) => text(field(row, 'exposure', 'family')) },
     {
       key: 'process',
       title: '进程/资源',
@@ -67,27 +75,27 @@ export function NetworkPage() {
     },
     {
       key: 'baseline_match',
-      title: '基线匹配',
+      title: '暴露面',
       render: (row: Row) => {
-        const match = field(row, 'baseline_match');
+        const match = field(row, 'exposure');
         const label =
-          match === 'matched'
-            ? '与基线一致'
-            : match === 'unmatched'
-              ? '超出基线'
+          match === 'loopback'
+            ? '仅本机'
+            : match === 'all_interfaces'
+              ? '全部接口'
               : '未核验';
-        return <Badge tone={match === 'matched' ? 'success' : match === 'unmatched' ? 'danger' : 'neutral'}>{label}</Badge>;
+        return <Badge tone={match === 'loopback' ? 'success' : match === 'all_interfaces' ? 'warning' : 'neutral'}>{label}</Badge>;
       },
     },
   ];
 
   const siteColumns = [
     { key: 'domain', title: '域名', render: (row: Row) => text(field(row, 'domain', 'host')) },
-    { key: 'listen', title: '监听', render: (row: Row) => text(field(row, 'listen')) },
+    { key: 'listen', title: '类型', render: (row: Row) => text(field(row, 'listen', 'proxy_summary')) },
     {
       key: 'upstream_summary',
       title: '上游摘要',
-      render: (row: Row) => text(field(row, 'upstream_summary')),
+      render: (row: Row) => text(field(row, 'upstream_summary', 'upstream')),
     },
     {
       key: 'certificate',
@@ -97,19 +105,24 @@ export function NetworkPage() {
   ];
 
   const baselineColumns = [
-    { key: 'resource', title: '资源', render: (row: Row) => text(field(row, 'resource', 'target_id')) },
+    { key: 'resource', title: '用途', render: (row: Row) => text(field(row, 'resource', 'target_id', 'purpose')) },
     { key: 'protocol', title: '协议', render: (row: Row) => text(field(row, 'protocol')) },
     { key: 'port', title: '端口', render: (row: Row) => text(field(row, 'port')) },
-    { key: 'bind_scope', title: '绑定范围', render: (row: Row) => text(field(row, 'bind_scope')) },
+    { key: 'bind_scope', title: '实际监听', render: (row: Row) => text(field(row, 'bind_scope', 'observed')) },
     {
       key: 'expected_reachability',
       title: '预期可达性',
-      render: (row: Row) => text(field(row, 'expected_reachability')),
+      render: (row: Row) => text(field(row, 'expected_reachability', 'expected')),
     },
     {
       key: 'approval',
-      title: '批准状态',
-      render: (row: Row) => badge(field(row, 'approval_status', 'approved')),
+      title: '观测状态',
+      render: (row: Row) =>
+        field(row, 'observed') === 'not_listening' ? (
+          <Badge tone="neutral">未监听</Badge>
+        ) : (
+          <Badge tone="success">监听中</Badge>
+        ),
     },
   ];
 

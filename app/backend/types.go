@@ -8,6 +8,8 @@ type Envelope struct {
 	ObservedAt string `json:"observed_at"`
 	Source     string `json:"source"`
 	Freshness  string `json:"freshness"`
+	Mock       bool   `json:"mock"`
+	ErrorCode  string `json:"error_code,omitempty"`
 }
 
 type App struct {
@@ -35,11 +37,15 @@ type Metrics struct {
 	NetworkRxMbps     float64      `json:"network_rx_mbps"`
 	NetworkTxMbps     float64      `json:"network_tx_mbps"`
 	Uptime            string       `json:"uptime"`
+	UptimeSeconds     float64      `json:"uptime_seconds"`
+	Load1             float64      `json:"load1"`
 	ContainersRunning int          `json:"containers_running"`
 	ContainersTotal   int          `json:"containers_total"`
 	ObservedAt        string       `json:"observed_at"`
 	Source            string       `json:"source"`
 	Freshness         string       `json:"freshness"`
+	Mock              bool         `json:"mock"`
+	ErrorCode         string       `json:"error_code,omitempty"`
 	Trend             []TrendPoint `json:"trend"`
 }
 
@@ -54,11 +60,16 @@ type LevelService struct {
 }
 
 // LevelGrind never carries the panel access token; PanelURL is the bare
-// base entry only (empty until configured), the browser appends its local
-// token itself. See DESIGN-slim 3.3.
+// base entry only (empty until configured), the browser appends the token
+// it keeps in localStorage itself and talks to the grind panel directly.
+// The backend stores no token and does not proxy grind data. In real mode
+// Services stays empty (browser-direct), Mode says so explicitly.
 type LevelGrind struct {
 	Services []LevelService `json:"services"`
 	PanelURL string         `json:"panel_url"`
+	Mock     bool           `json:"mock"`
+	Mode     string         `json:"mode"` // mock | browser_direct
+	Note     string         `json:"note,omitempty"`
 }
 
 // Collector is the read-only data source boundary. Implementations must

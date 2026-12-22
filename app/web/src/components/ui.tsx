@@ -226,7 +226,7 @@ export function DataTable({
                 {safeColumns.map((column: any, columnIndex: number) => (
                   <td key={column.key ?? columnIndex}>
                     {typeof column.render === 'function'
-                      ? column.render(row?.[column.key], row, rowIndex)
+                      ? column.render(row, rowIndex)
                       : row?.[column.key] ?? '—'}
                   </td>
                 ))}

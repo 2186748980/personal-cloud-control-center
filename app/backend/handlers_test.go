@@ -279,18 +279,110 @@ func TestLoginRequiresTOTPWhenConfigured(t *testing.T) {
 	defer store.Close()
 	handler := NewServer(cfg, store, NewCollector(cfg)).Handler()
 	xhr := map[string]string{"X-Requested-With": "XMLHttpRequest"}
-	// Password alone is not enough when TOTP_SECRET is set.
+	// Password step alone must not create a session when TOTP is set:
+	// it returns totp_required plus a pending cookie (frontend two-step).
 	rec := doReq(handler, "POST", "/api/v1/auth/login",
 		`{"username":"admin","password":"test-password-placeholder"}`, nil, xhr)
-	if rec.Code != 401 {
-		t.Fatalf("login without totp: %d %s", rec.Code, rec.Body)
+	if rec.Code != 200 || !strings.Contains(rec.Body.String(), `"totp_required":true`) {
+		t.Fatalf("login password step: %d %s", rec.Code, rec.Body)
 	}
-	// Current TOTP code succeeds.
+	var pending *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "pccc_session" && c.Value != "" {
+			t.Fatal("session issued before TOTP verification")
+		}
+		if c.Name == "pccc_pending_totp" {
+			pending = c
+		}
+	}
+	if pending == nil || !pending.HttpOnly {
+		t.Fatalf("pending totp cookie missing: %+v", pending)
+	}
+	// Wrong code rejected, challenge stays usable.
+	rec = doReq(handler, "POST", "/api/v1/auth/totp/verify", `{"code":"000000"}`, pending, xhr)
+	if rec.Code != 401 {
+		t.Fatalf("totp verify wrong code: %d %s", rec.Code, rec.Body)
+	}
+	// Current TOTP code succeeds via the verify endpoint.
 	secret := []byte("12345678901234567890")
 	code := totpCode(secret, uint64(time.Now().Unix()/30))
+	rec = doReq(handler, "POST", "/api/v1/auth/totp/verify", `{"code":"`+code+`"}`, pending, xhr)
+	if rec.Code != 200 {
+		t.Fatalf("totp verify: %d %s", rec.Code, rec.Body)
+	}
+	var session *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "pccc_session" && c.Value != "" {
+			session = c
+		}
+	}
+	if session == nil {
+		t.Fatal("no session cookie after totp verify")
+	}
+	if rec := doReq(handler, "GET", "/api/v1/auth/me", "", session, nil); rec.Code != 200 {
+		t.Fatalf("me after totp login: %d %s", rec.Code, rec.Body)
+	}
+	// Pending challenge is single-use.
+	rec = doReq(handler, "POST", "/api/v1/auth/totp/verify", `{"code":"`+code+`"}`, pending, xhr)
+	if rec.Code != 401 {
+		t.Fatalf("pending totp replay: %d %s", rec.Code, rec.Body)
+	}
+	// Inline totp in the login request still works for API clients.
 	rec = doReq(handler, "POST", "/api/v1/auth/login",
 		`{"username":"admin","password":"test-password-placeholder","totp":"`+code+`"}`, nil, xhr)
 	if rec.Code != 200 {
-		t.Fatalf("login with totp: %d %s", rec.Code, rec.Body)
+		t.Fatalf("login with inline totp: %d %s", rec.Code, rec.Body)
+	}
+}
+
+func TestBootstrapSetup(t *testing.T) {
+	cfg := Config{
+		Addr: "127.0.0.1:18090", DataDir: t.TempDir(),
+		AdminUsername: "admin", CollectorMode: "mock",
+		SetupToken: "test-setup-token-placeholder",
+	}
+	store, err := OpenStore(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = store.Close() })
+	handler := NewServer(cfg, store, NewCollector(cfg)).Handler()
+	xhr := map[string]string{"X-Requested-With": "XMLHttpRequest"}
+
+	// Wrong token rejected, no user created.
+	rec := doReq(handler, "POST", "/api/v1/bootstrap/setup",
+		`{"username":"admin","password":"setup-password-placeholder","token":"wrong"}`, nil, xhr)
+	if rec.Code != 401 {
+		t.Fatalf("wrong setup token: %d %s", rec.Code, rec.Body)
+	}
+	// Correct token creates admin and logs in.
+	rec = doReq(handler, "POST", "/api/v1/bootstrap/setup",
+		`{"username":"admin","password":"setup-password-placeholder","token":"test-setup-token-placeholder"}`, nil, xhr)
+	if rec.Code != 200 {
+		t.Fatalf("setup: %d %s", rec.Code, rec.Body)
+	}
+	var cookie *http.Cookie
+	for _, c := range rec.Result().Cookies() {
+		if c.Name == "pccc_session" {
+			cookie = c
+		}
+	}
+	if cookie == nil || !cookie.HttpOnly {
+		t.Fatalf("setup session cookie wrong: %+v", cookie)
+	}
+	if rec := doReq(handler, "GET", "/api/v1/auth/me", "", cookie, nil); rec.Code != 200 {
+		t.Fatalf("me after setup: %d %s", rec.Code, rec.Body)
+	}
+	// Second setup refused once initialized.
+	rec = doReq(handler, "POST", "/api/v1/bootstrap/setup",
+		`{"username":"admin","password":"other-password-placeholder","token":"test-setup-token-placeholder"}`, nil, xhr)
+	if rec.Code != 409 {
+		t.Fatalf("second setup: %d %s", rec.Code, rec.Body)
+	}
+	// Login with the setup password works.
+	rec = doReq(handler, "POST", "/api/v1/auth/login",
+		`{"username":"admin","password":"setup-password-placeholder"}`, nil, xhr)
+	if rec.Code != 200 {
+		t.Fatalf("login after setup: %d %s", rec.Code, rec.Body)
 	}
 }

@@ -10,8 +10,10 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"strings"
+	"sync"
 	"time"
 
 	"crypto/pbkdf2"
@@ -157,4 +159,88 @@ func (s *Store) RevokeSession(token string) {
 		`UPDATE sessions SET revoked_at=? WHERE token_hash=? AND revoked_at IS NULL`,
 		time.Now().Unix(), hex.EncodeToString(sum[:]),
 	)
+}
+
+// --- pending TOTP challenge (password step -> TOTP step) -------------------
+// Stateless HMAC-signed token (5 min) carried in an HttpOnly cookie scoped
+// to /api/v1/auth. A consumed-jti set makes it single-use; a restart
+// invalidates outstanding challenges, which is acceptable for a 5-min flow.
+
+var pendingConsumed = struct {
+	sync.Mutex
+	jti map[string]int64
+}{jti: map[string]int64{}}
+
+type pendingClaims struct {
+	UserID    string `json:"uid"`
+	Username  string `json:"usr"`
+	JTI       string `json:"jti"`
+	ExpiresAt int64  `json:"exp"`
+}
+
+func (s *Store) IssuePendingTOTP(userID, username string) (string, error) {
+	jti, err := randomID(16)
+	if err != nil {
+		return "", err
+	}
+	payload, err := json.Marshal(pendingClaims{
+		UserID: userID, Username: username, JTI: jti,
+		ExpiresAt: time.Now().Add(5 * time.Minute).Unix(),
+	})
+	if err != nil {
+		return "", err
+	}
+	encoded := base64.RawURLEncoding.EncodeToString(payload)
+	mac := hmac.New(sha256.New, s.sessionSecret)
+	_, _ = mac.Write([]byte("pending-totp." + encoded))
+	return encoded + "." + base64.RawURLEncoding.EncodeToString(mac.Sum(nil)), nil
+}
+
+func (s *Store) parsePendingTOTP(token string) (pendingClaims, bool) {
+	var claims pendingClaims
+	parts := strings.Split(token, ".")
+	if len(parts) != 2 {
+		return claims, false
+	}
+	sig, err := base64.RawURLEncoding.DecodeString(parts[1])
+	if err != nil {
+		return claims, false
+	}
+	mac := hmac.New(sha256.New, s.sessionSecret)
+	_, _ = mac.Write([]byte("pending-totp." + parts[0]))
+	if !hmac.Equal(sig, mac.Sum(nil)) {
+		return claims, false
+	}
+	payload, err := base64.RawURLEncoding.DecodeString(parts[0])
+	if err != nil || json.Unmarshal(payload, &claims) != nil {
+		return claims, false
+	}
+	if claims.UserID == "" || claims.ExpiresAt <= time.Now().Unix() {
+		return claims, false
+	}
+	pendingConsumed.Lock()
+	_, used := pendingConsumed.jti[claims.JTI]
+	pendingConsumed.Unlock()
+	return claims, !used
+}
+
+func (s *Store) LookupPendingTOTP(token string) (userID, username string, ok bool) {
+	claims, ok := s.parsePendingTOTP(token)
+	return claims.UserID, claims.Username, ok
+}
+
+func (s *Store) ConsumePendingTOTP(token string) {
+	claims, ok := s.parsePendingTOTP(token)
+	if !ok {
+		return
+	}
+	pendingConsumed.Lock()
+	now := time.Now().Unix()
+	for jti, exp := range pendingConsumed.jti {
+		if exp <= now {
+			delete(pendingConsumed.jti, jti)
+		}
+	}
+	pendingConsumed.jti[claims.JTI] = claims.ExpiresAt
+	pendingConsumed.Unlock()
 }

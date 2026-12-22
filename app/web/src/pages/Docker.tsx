@@ -81,7 +81,7 @@ export default function DockerPage() {
             : display(value(row, 'port_summary'));
         },
       },
-      { key: 'app_name', title: '所属应用', render: (row) => display(value(row, 'app_name')) },
+      { key: 'app_name', title: '所属应用', render: (row) => display(value(row, 'app_name', 'compose_project')) },
       { key: 'observed_at', title: '观测时间', render: (row) => time(value(row, 'observed_at')) },
     ];
   } else if (tab === 'projects') {
@@ -118,7 +118,7 @@ export default function DockerPage() {
           return size === undefined || size === null ? '未知' : fmtBytes(size);
         },
       },
-      { key: 'created_at', title: '创建时间', render: (row) => time(value(row, 'created_at')) },
+      { key: 'created_at', title: '创建时间', render: (row) => time(value(row, 'created_at', 'created')) },
     ];
   } else if (tab === 'networks') {
     columns = [
@@ -132,11 +132,11 @@ export default function DockerPage() {
       { key: 'name', title: '名称', render: (row) => display(value(row, 'name')) },
       { key: 'driver', title: '驱动', render: (row) => display(value(row, 'driver')) },
       {
-        key: 'mountpoint',
-        title: '挂载点摘要',
-        render: (row) => display(value(row, 'mountpoint'), '未提供'),
+        key: 'scope',
+        title: '范围',
+        render: (row) => display(value(row, 'scope')),
       },
-      { key: 'created_at', title: '创建时间', render: (row) => time(value(row, 'created_at')) },
+      { key: 'created_at', title: '创建时间', render: (row) => time(value(row, 'created_at', 'created')) },
     ];
   }
 

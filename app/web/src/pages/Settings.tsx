@@ -118,7 +118,11 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHead title="设置" sub="查看数据源、能力授权、令牌与会话状态。" />
+      <PageHead
+        title="设置"
+        sub="尚未接入真实设置源。查看数据源、能力授权、令牌与会话状态。"
+        actions={<Badge tone="warning">示例数据</Badge>}
+      />
 
       <Card>
         <h2>数据源状态</h2>

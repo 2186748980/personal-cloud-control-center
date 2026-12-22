@@ -64,20 +64,20 @@ export function SystemPage() {
             key: 'active_state',
             title: '状态',
             render: (row: Row) => {
-              const active = field(row, 'active_state');
-              const sub = field(row, 'sub_state');
+              const active = field(row, 'active_state', 'active');
+              const sub = field(row, 'sub_state', 'sub');
               return badge([active, sub].filter(Boolean).join(' / ') || 'unknown');
             },
           },
           {
             key: 'unit_file_state',
-            title: '开机状态',
-            render: (row: Row) => text(field(row, 'unit_file_state', 'enabled')),
+            title: '加载状态',
+            render: (row: Row) => text(field(row, 'unit_file_state', 'enabled', 'load')),
           },
           {
             key: 'app_name',
-            title: '所属应用',
-            render: (row: Row) => text(field(row, 'app_name')),
+            title: '描述',
+            render: (row: Row) => text(field(row, 'app_name', 'description')),
           },
           {
             key: 'changed',
@@ -99,7 +99,7 @@ export function SystemPage() {
           {
             key: 'last_run_at',
             title: '上次触发',
-            render: (row: Row) => time(field(row, 'last_run_at', 'last_trigger')),
+            render: (row: Row) => time(field(row, 'last_run_at', 'last_trigger', 'last')),
           },
           {
             key: 'service',
@@ -107,9 +107,9 @@ export function SystemPage() {
             render: (row: Row) => text(field(row, 'unit', 'service')),
           },
           {
-            key: 'status',
-            title: '状态',
-            render: (row: Row) => badge(field(row, 'status', 'state')),
+            key: 'channel',
+            title: '通道',
+            render: (row: Row) => badge(field(row, 'channel', 'scope')),
           },
         ];
 

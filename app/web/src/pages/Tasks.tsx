@@ -123,7 +123,8 @@ export function TasksPage() {
     <>
       <PageHead
         title="任务"
-        sub="P0 只观察，不提供执行按钮；无执行记录不等于任务未部署。"
+        sub="尚未接入真实任务源。P0 只观察，不提供执行按钮；无执行记录不等于任务未部署。"
+        actions={<Badge tone="warning">示例数据</Badge>}
       />
       <div className="tabs" role="tablist" aria-label="任务视图">
         {tabs.map((item) => (

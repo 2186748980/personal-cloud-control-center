@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -64,7 +65,9 @@ func (s *Server) Handler() http.Handler {
 	const p = "/api/v1"
 
 	mux.HandleFunc("GET "+p+"/bootstrap/status", s.bootstrapStatus)
+	mux.HandleFunc("POST "+p+"/bootstrap/setup", s.bootstrapSetup)
 	mux.HandleFunc("POST "+p+"/auth/login", s.login)
+	mux.HandleFunc("POST "+p+"/auth/totp/verify", s.totpVerify)
 	mux.HandleFunc("POST "+p+"/auth/logout", s.authenticated(s.logout))
 	mux.HandleFunc("GET "+p+"/auth/me", s.authenticated(s.me))
 	mux.HandleFunc("GET "+p+"/capabilities", s.authenticated(s.capabilities))
@@ -97,13 +100,14 @@ func (s *Server) Handler() http.Handler {
 		{"/settings/data-sources", s.col.DataSources},
 	}
 	for _, item := range lists {
-		get := item.get
-		mux.HandleFunc("GET "+p+item.path, s.authenticated(func(w http.ResponseWriter, r *http.Request) {
-			s.writeList(w, get())
+		get, path := item.get, item.path
+		mux.HandleFunc("GET "+p+path, s.authenticated(func(w http.ResponseWriter, r *http.Request) {
+			s.writeListPath(w, path, get())
 		}))
 	}
 	mux.HandleFunc("GET "+p+"/security/audit", s.authenticated(s.auditList))
 	mux.HandleFunc("GET "+p+"/apps/{id}", s.authenticated(s.getApp))
+	mux.HandleFunc("GET "+p+"/docker/containers/{id}", s.authenticated(s.getContainer))
 	mux.HandleFunc("GET "+p+"/system/host", s.authenticated(func(w http.ResponseWriter, r *http.Request) {
 		s.writeObserved(w, s.col.Host())
 	}))
@@ -228,6 +232,84 @@ func (s *Server) bootstrapStatus(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// bootstrapSetup creates the first admin account from the browser. It is
+// only reachable while SETUP_TOKEN is configured and no user exists yet;
+// the caller must present that one-time token. On success it also logs the
+// new admin in. Remove SETUP_TOKEN from the env after setup.
+func (s *Server) bootstrapSetup(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.SetupToken == "" {
+		writeError(w, r, http.StatusNotFound, "NOT_FOUND", "Not found")
+		return
+	}
+	var input struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Token    string `json:"token"`
+	}
+	if err := decodeBody(w, r, &input); err != nil {
+		writeDecodeError(w, r, err)
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(input.Token), []byte(s.cfg.SetupToken)) != 1 {
+		_ = s.store.Audit(input.Username, "bootstrap.setup", "user", "failure", "", "")
+		writeError(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "Invalid setup token")
+		return
+	}
+	username := s.cfg.AdminUsername
+	if username == "" {
+		username = "admin"
+	}
+	if strings.TrimSpace(input.Username) != username || len(input.Password) < 6 {
+		writeError(w, r, http.StatusBadRequest, "INVALID_INPUT", "Username must match the configured admin and password must be at least 6 characters")
+		return
+	}
+	var count int
+	if err := s.store.db.QueryRowContext(r.Context(), "SELECT COUNT(*) FROM users").Scan(&count); err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to check users")
+		return
+	}
+	if count != 0 {
+		writeError(w, r, http.StatusConflict, "ALREADY_INITIALIZED", "Admin already exists")
+		return
+	}
+	passwordHash, err := HashPassword(input.Password)
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to hash password")
+		return
+	}
+	id, err := randomID(16)
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create admin")
+		return
+	}
+	// Guard against a race with a concurrent setup: only insert while empty.
+	res, err := s.store.db.ExecContext(r.Context(),
+		`INSERT INTO users(id,username,password_hash,role,created_at)
+		 SELECT ?,?,?,?,? WHERE (SELECT COUNT(*) FROM users) = 0`,
+		id, username, passwordHash, "admin", time.Now().Unix())
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create admin")
+		return
+	}
+	if n, _ := res.RowsAffected(); n != 1 {
+		writeError(w, r, http.StatusConflict, "ALREADY_INITIALIZED", "Admin already exists")
+		return
+	}
+	_ = s.store.Audit(username, "bootstrap.setup", "user", "success", "", "")
+	token, err := s.store.CreateSession(id)
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Admin created but session failed; log in normally")
+		return
+	}
+	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	http.SetCookie(w, &http.Cookie{
+		Name: "pccc_session", Value: token, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, MaxAge: 12 * 60 * 60, Secure: secure,
+	})
+	_ = s.store.Audit(username, "login", "session", "success", "", "")
+	writeJSON(w, http.StatusOK, map[string]any{"username": username, "role": "admin", "initialized": true})
+}
+
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	var input struct {
 		Username string `json:"username"`
@@ -243,12 +325,32 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 		"SELECT id, username, role, password_hash FROM users WHERE username = ?", input.Username).
 		Scan(&id, &username, &role, &passwordHash)
 	valid := err == nil && VerifyPassword(input.Password, passwordHash)
-	if valid && s.cfg.TOTPSecret != "" {
-		valid = VerifyTOTP(s.cfg.TOTPSecret, input.TOTP, time.Now())
-	}
 	if !valid {
 		_ = s.store.Audit(input.Username, "login", "session", "failure", "", "")
 		writeError(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "Invalid credentials")
+		return
+	}
+	if s.cfg.TOTPSecret != "" && input.TOTP == "" {
+		// Two-step flow the frontend uses: password first, then
+		// POST /auth/totp/verify with the pending cookie. No session yet.
+		pending, perr := s.store.IssuePendingTOTP(id, username)
+		if perr != nil {
+			writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to start TOTP challenge")
+			return
+		}
+		secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+		http.SetCookie(w, &http.Cookie{
+			Name: "pccc_pending_totp", Value: pending, Path: "/api/v1/auth", HttpOnly: true,
+			SameSite: http.SameSiteLaxMode, MaxAge: 300, Secure: secure,
+		})
+		writeJSON(w, http.StatusOK, map[string]any{
+			"username": username, "role": role, "totp_required": true,
+		})
+		return
+	}
+	if s.cfg.TOTPSecret != "" && !VerifyTOTP(s.cfg.TOTPSecret, input.TOTP, time.Now()) {
+		_ = s.store.Audit(username, "login.totp", "session", "failure", "", "")
+		writeError(w, r, http.StatusUnauthorized, "TOTP_REQUIRED", "Invalid TOTP code")
 		return
 	}
 	token, err := s.store.CreateSession(id)
@@ -263,6 +365,59 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	})
 	_ = s.store.Audit(username, "login", "session", "success", "", "")
 	writeJSON(w, http.StatusOK, map[string]any{"username": username, "role": role})
+}
+
+func (s *Server) totpVerify(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		Code     string `json:"code"`
+		TOTPCode string `json:"totp_code"`
+		TOTP     string `json:"totp"`
+	}
+	if err := decodeBody(w, r, &input); err != nil {
+		writeDecodeError(w, r, err)
+		return
+	}
+	code := input.Code
+	if code == "" {
+		code = input.TOTPCode
+	}
+	if code == "" {
+		code = input.TOTP
+	}
+	pending, err := r.Cookie("pccc_pending_totp")
+	if err != nil || pending.Value == "" || s.cfg.TOTPSecret == "" {
+		writeError(w, r, http.StatusUnauthorized, "TOTP_REQUIRED", "No pending TOTP challenge")
+		return
+	}
+	userID, username, ok := s.store.LookupPendingTOTP(pending.Value)
+	if !ok {
+		writeError(w, r, http.StatusUnauthorized, "TOTP_REQUIRED", "TOTP challenge expired")
+		return
+	}
+	if !VerifyTOTP(s.cfg.TOTPSecret, code, time.Now()) {
+		_ = s.store.Audit(username, "login.totp", "session", "failure", "", "")
+		writeError(w, r, http.StatusUnauthorized, "TOTP_REQUIRED", "Invalid TOTP code")
+		return
+	}
+	s.store.ConsumePendingTOTP(pending.Value)
+	token, err := s.store.CreateSession(userID)
+	if err != nil {
+		writeError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Unable to create session")
+		return
+	}
+	secure := r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+	http.SetCookie(w, &http.Cookie{
+		Name: "pccc_pending_totp", Value: "", Path: "/api/v1/auth", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, MaxAge: -1, Expires: time.Unix(1, 0), Secure: secure,
+	})
+	http.SetCookie(w, &http.Cookie{
+		Name: "pccc_session", Value: token, Path: "/", HttpOnly: true,
+		SameSite: http.SameSiteLaxMode, MaxAge: 12 * 60 * 60, Secure: secure,
+	})
+	var role string
+	_ = s.store.db.QueryRowContext(r.Context(), "SELECT role FROM users WHERE id = ?", userID).Scan(&role)
+	_ = s.store.Audit(username, "login", "session", "success", "", "")
+	writeJSON(w, http.StatusOK, map[string]any{"username": username, "role": role, "totp_required": false})
 }
 
 func (s *Server) logout(w http.ResponseWriter, r *http.Request) {
@@ -312,11 +467,22 @@ func (s *Server) overview(w http.ResponseWriter, r *http.Request) {
 		anomalies = []map[string]any{}
 	}
 	lg := valueMap(s.col.LevelGrind())
+	metrics := s.col.Metrics()
+	tasks := s.col.Tasks()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"health":  map[string]any{"status": "ok", "label": "运行正常"},
-		"metrics": s.col.Metrics(), "anomalies": anomalies, "level_grind": lg,
-		"apps": cards, "tasks": s.col.Tasks(), "observed_at": time.Now().UTC().Format(time.RFC3339),
-		"source": s.col.Source(), "freshness": s.col.Freshness(),
+		"metrics": metrics, "anomalies": anomalies,
+		"level_grind": lg, "level_acceleration": lg,
+		"host": s.col.Host(),
+		"counts": map[string]any{
+			"containers_running": metrics.ContainersRunning,
+			"containers_total":   metrics.ContainersTotal,
+		},
+		"apps": cards, "tasks": tasks, "recent_tasks": tasks,
+		"tasks_mock": true, "recent_changes": []map[string]any{},
+		"observed_at": time.Now().UTC().Format(time.RFC3339),
+		"source":      s.col.Source(), "freshness": s.col.Freshness(),
+		"mock": s.col.Source() == "mock",
 	})
 }
 
@@ -325,13 +491,30 @@ func (s *Server) metrics(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) writeList(w http.ResponseWriter, items []map[string]any) {
+	s.writeListPath(w, "", items)
+}
+
+// writeListPath labels mock data explicitly: everything in mock mode, and
+// tasks/task-runs in real mode (kept mock by owner decision). Collection
+// failures surface as error_code instead of a silent empty list.
+func (s *Server) writeListPath(w http.ResponseWriter, path string, items []map[string]any) {
 	if items == nil {
 		items = []map[string]any{}
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
+	mock := s.col.Source() == "mock" || path == "/tasks" || path == "/task-runs"
+	out := map[string]any{
 		"items": items, "observed_at": time.Now().UTC().Format(time.RFC3339),
-		"source": s.col.Source(), "freshness": s.col.Freshness(),
-	})
+		"source": s.col.Source(), "freshness": s.col.Freshness(), "mock": mock,
+	}
+	if mock && s.col.Source() != "mock" {
+		out["source"] = "mock"
+	}
+	if le, ok := s.col.(interface{ ListError(string) string }); ok {
+		if code := le.ListError(path); code != "" {
+			out["error_code"] = code
+		}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) writeObserved(w http.ResponseWriter, data any) {
@@ -349,6 +532,29 @@ func (s *Server) getApp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.writeObserved(w, app)
+}
+
+func (s *Server) getContainer(w http.ResponseWriter, r *http.Request) {
+	detail, ok := s.col.(interface {
+		ContainerDetail(string) (map[string]any, string)
+	})
+	if !ok {
+		writeError(w, r, http.StatusNotFound, "NOT_FOUND", "Container detail unavailable in mock mode")
+		return
+	}
+	out, code := detail.ContainerDetail(r.PathValue("id"))
+	if code != "" {
+		status := http.StatusServiceUnavailable
+		if code == "invalid_id" {
+			status = http.StatusBadRequest
+		}
+		if code == "http_404" {
+			status = http.StatusNotFound
+		}
+		writeError(w, r, status, "SOURCE_UNAVAILABLE", "Docker detail unavailable: "+code)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (s *Server) auditList(w http.ResponseWriter, r *http.Request) {
@@ -373,10 +579,13 @@ func (s *Server) anchors(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
+	// Settings page data stays mock-labelled by owner decision; the
+	// collector/operations/totp fields below are live config values.
 	writeJSON(w, http.StatusOK, map[string]any{
 		"collector_mode": s.col.Source(), "operations_enabled": s.cfg.OperationsEnabled,
 		"read_only": !s.cfg.OperationsEnabled, "totp_required": s.cfg.TOTPSecret != "",
-		"addr": s.cfg.Addr,
+		"addr": s.cfg.Addr, "mock": true,
+		"mock_note": "设置页保持 mock 标注；collector_mode/operations_enabled/totp_required 为实时配置",
 	})
 }
 

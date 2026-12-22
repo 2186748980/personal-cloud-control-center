@@ -30,7 +30,7 @@ type AuthState =
   | { status: 'unauthenticated'; user: null; error: null }
   | { status: 'error'; user: null; error: any }
 
-const PRODUCT_NAME = '甲骨文个人云控制中心'
+const PRODUCT_NAME = '个人面板'
 
 const routeMap: Record<string, RouteKey> = {
   overview: 'overview',
@@ -176,10 +176,19 @@ function LoginPage({
     setSubmitting(true)
 
     try {
-      const response = await apiSend('POST', '/auth/login', {
-        username: username.trim(),
-        password,
-      })
+      // One-time first-admin setup link: /?setup=<token>. The password is
+      // submitted straight to the setup endpoint and never shown anywhere.
+      const setupToken = new URLSearchParams(window.location.search).get('setup')
+      const response = setupToken
+        ? await apiSend('POST', '/bootstrap/setup', {
+            username: username.trim(),
+            password,
+            token: setupToken,
+          })
+        : await apiSend('POST', '/auth/login', {
+            username: username.trim(),
+            password,
+          })
 
       const payload = unwrap(response)
       const totpRequired = Boolean(
@@ -357,7 +366,7 @@ function LoginPage({
         )}
 
         <p className="login-note">
-          当前控制中心处于只读模式，服务器变更操作已冻结。
+          当前个人面板处于只读模式，服务器变更操作已冻结。
         </p>
       </section>
     </main>
